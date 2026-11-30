@@ -75,6 +75,7 @@ public abstract class IntegracaoBase {
         jdbc.update("DELETE FROM modelo");
         jdbc.update("DELETE FROM trabalho_treino");
         inferenciaService.esquecer();
+        jdbc.update("DELETE FROM chatbot_envio");
         jdbc.update("DELETE FROM push_envio");
         jdbc.update("DELETE FROM push_aparelho");
         jdbc.update("DELETE FROM alerta_historico");

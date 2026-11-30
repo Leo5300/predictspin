@@ -13,7 +13,8 @@ import br.senai.predictspin.telemetria.FilaDeAvaliacao;
 
 /**
  * "Zerar" da barra de demonstração: para o gerador e apaga, numa transação só, o que a demonstração deixa na
- * tela, e SÓ do dado simulado: ordens de serviço, alertas (o histórico e os envios de push saem em cascata),
+ * tela, e SÓ do dado simulado: ordens de serviço, alertas (o histórico e os envios de push e do chat saem em
+ * cascata),
  * estado dos pontos (a API recria NORMAL na próxima janela) e severidade acumulada. Dado real nunca é tocado; as
  * janelas e a referência simulada ficam (a barra precisa da referência).
  */

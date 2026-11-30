@@ -22,9 +22,8 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import br.senai.predictspin.alarme.Nivel;
 import br.senai.predictspin.alerta.AlertaAlterado;
-import br.senai.predictspin.alerta.EstadoAlerta;
+import br.senai.predictspin.alerta.CriterioDeAviso;
 import br.senai.predictspin.alerta.dto.AlertaResposta;
 import br.senai.predictspin.ordemservico.OrdemServicoAlterada;
 import br.senai.predictspin.ordemservico.dto.OrdemServicoResposta;
@@ -94,20 +93,16 @@ public class PushService {
 
     // ------------------------------------------------------------------ gatilhos (depois do commit)
 
-    /** O que gera push e o que não gera, a partir do evento do alerta. */
+    /** O que gera push e o que não gera ({@link CriterioDeAviso}), já com o conteúdo da notificação. */
     static Optional<Gatilho> gatilho(String acao, AlertaResposta a) {
-        if (a.duranteEnsaioDeCondicao() || a.estado() == EstadoAlerta.SUPRIMIDO) {
-            return Optional.empty();
-        }
-        if ("instrumento".equals(a.tipo())) {
-            return "abriu".equals(acao) ? Optional.of(instrumento(a)) : Optional.empty();
-        }
-        boolean entrouEmAlarme = ("abriu".equals(acao) || "piorou".equals(acao)) && a.nivel() == Nivel.ALARME;
-        return entrouEmAlarme ? Optional.of(alarme(a)) : Optional.empty();
+        return CriterioDeAviso.doAlerta(acao, a).map(tipo -> switch (tipo) {
+            case ALARME -> alarme(a);
+            case INSTRUMENTO -> instrumento(a);
+        });
     }
 
     static Optional<Gatilho> gatilho(String acao, OrdemServicoResposta os) {
-        return "aberta".equals(acao) ? Optional.of(ordem(os)) : Optional.empty();
+        return CriterioDeAviso.daOrdemServico(acao) ? Optional.of(ordem(os)) : Optional.empty();
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
