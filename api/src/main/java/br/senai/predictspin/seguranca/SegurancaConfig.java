@@ -31,14 +31,16 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 
+import br.senai.predictspin.chatbot.PropriedadesChatbot;
 import br.senai.predictspin.ia.PropriedadesTreino;
 import br.senai.predictspin.maquina.DispositivoService;
 
 /**
- * Três cadeias de segurança independentes:
+ * Quatro cadeias de segurança independentes:
  * <ol>
  *   <li>POST /api/v1/telemetria: só dispositivo, autenticado por cabeçalho;</li>
  *   <li>/api/v1/treino/servico/**: só o serviço de treino, pela chave TREINO_CHAVE no cabeçalho;</li>
+ *   <li>/api/v1/chatbot/telegram: só o webhook do Telegram, pelo segredo no cabeçalho;</li>
  *   <li>todo o resto: usuário com JWT stateless, autorização por papel.</li>
  * </ol>
  */
@@ -80,8 +82,25 @@ public class SegurancaConfig {
         return http.build();
     }
 
+    /** Webhook do Telegram: só com TELEGRAM_WEBHOOK_SEGREDO no cabeçalho, sem JWT. */
     @Bean
     @Order(3)
+    SecurityFilterChain cadeiaWebhookTelegram(HttpSecurity http, PropriedadesChatbot chatbot,
+                                              RespostaErroSeguranca erros) throws Exception {
+        http.securityMatcher("/api/v1/chatbot/telegram", "/api/v1/chatbot/telegram/**")
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(new TelegramAutenticacaoFiltro(chatbot), AnonymousAuthenticationFilter.class)
+                .authorizeHttpRequests(a -> a
+                        .requestMatchers(HttpMethod.POST, "/api/v1/chatbot/telegram").hasRole("TELEGRAM")
+                        .anyRequest().denyAll())
+                .exceptionHandling(e -> e.authenticationEntryPoint(erros).accessDeniedHandler(erros))
+                .headers(h -> h.referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER)));
+        return http.build();
+    }
+
+    @Bean
+    @Order(4)
     SecurityFilterChain cadeiaUsuario(HttpSecurity http, RespostaErroSeguranca erros,
                                       JwtAuthenticationConverter conversorJwt) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)

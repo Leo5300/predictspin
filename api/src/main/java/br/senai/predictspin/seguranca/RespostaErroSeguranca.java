@@ -31,9 +31,14 @@ public class RespostaErroSeguranca implements AuthenticationEntryPoint, AccessDe
     @Override
     public void commence(HttpServletRequest req, HttpServletResponse resp, AuthenticationException e)
             throws IOException {
-        String mensagem = req.getRequestURI().startsWith("/api/v1/telemetria")
-                ? "Credencial de dispositivo ausente ou inválida (X-Dispositivo-Id e X-Dispositivo-Chave)"
-                : "Autenticação necessária: envie um token válido em Authorization: Bearer";
+        String mensagem;
+        if (req.getRequestURI().startsWith("/api/v1/telemetria")) {
+            mensagem = "Credencial de dispositivo ausente ou inválida (X-Dispositivo-Id e X-Dispositivo-Chave)";
+        } else if (req.getRequestURI().startsWith("/api/v1/chatbot/telegram")) {
+            mensagem = "Segredo do webhook ausente ou inválido (X-Telegram-Bot-Api-Secret-Token)";
+        } else {
+            mensagem = "Autenticação necessária: envie um token válido em Authorization: Bearer";
+        }
         resp.setHeader("WWW-Authenticate", "Bearer");
         escrever(req, resp, HttpStatus.UNAUTHORIZED, mensagem);
     }

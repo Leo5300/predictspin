@@ -442,6 +442,18 @@
           "ultimo_uso_em"
         ]
       },
+      "AtualizacaoTelegramRequisicao": {
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/TelegramMensagemRequisicao"
+          },
+          "update_id": {
+            "description": "Identificador da atualização; repetido é ignorado",
+            "format": "int64",
+            "type": "integer"
+          }
+        }
+      },
       "AvaliacaoResposta": {
         "properties": {
           "estado": {
@@ -4960,6 +4972,25 @@
           "janelas_normais"
         ]
       },
+      "TelegramChatRequisicao": {
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          }
+        }
+      },
+      "TelegramMensagemRequisicao": {
+        "description": "Mensagem nova; outros tipos de atualização não são tratados",
+        "properties": {
+          "chat": {
+            "$ref": "#/components/schemas/TelegramChatRequisicao"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
       "TelemetriaPontoResposta": {
         "properties": {
           "curtose": {
@@ -5568,6 +5599,11 @@
         "bearerFormat": "JWT",
         "scheme": "bearer",
         "type": "http"
+      },
+      "telegramSegredo": {
+        "in": "header",
+        "name": "X-Telegram-Bot-Api-Secret-Token",
+        "type": "apiKey"
       },
       "treinoChave": {
         "in": "header",
@@ -6210,6 +6246,66 @@
         "summary": "Entra com e-mail e senha e recebe um JWT",
         "tags": [
           "Autenticação"
+        ]
+      }
+    },
+    "/api/v1/chatbot/telegram": {
+      "post": {
+        "description": "Só o Telegram chama, com o secret_token do setWebhook no cabeçalho X-Telegram-Bot-Api-Secret-Token. Responde 200 na hora; a resposta ao chat sai depois, por outra chamada. update_id repetido e o que não é mensagem de texto são ignorados.",
+        "operationId": "receberAtualizacaoTelegram",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtualizacaoTelegramRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Recebido"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Requisição inválida"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Segredo ausente ou errado, ou módulo desligado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Sem permissão para esta operação"
+          }
+        },
+        "security": [
+          {
+            "telegramSegredo": []
+          }
+        ],
+        "summary": "Webhook do Telegram",
+        "tags": [
+          "Chatbot"
         ]
       }
     },
@@ -11996,6 +12092,10 @@
     {
       "description": "OS abertas pela regra; assumir e concluir só ADMIN e TECNICO",
       "name": "Ordens de serviço"
+    },
+    {
+      "description": "Chat do Telegram: consulta e avisos de alarme",
+      "name": "Chatbot"
     },
     {
       "description": "Nível da vibração simulada para a apresentação (desligado por padrão)",

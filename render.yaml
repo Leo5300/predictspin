@@ -70,6 +70,15 @@ services:
       # opcional: só se a "segurança de push" estiver ligada no painel do Expo
       - key: EXPO_ACCESS_TOKEN
         sync: false
+      # Chat do Telegram (docs/chatbot.md): sem estas variáveis, ou sem o token, o módulo não sobe
+      - key: PS_CHATBOT_HABILITADO
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SEGREDO
+        sync: false
+      - key: CHATBOT_CHATS
+        sync: false
 
   # --- Painel web: site estático (build do Vite), servido pela CDN do Render ---
   # Sem plano nem região: site estático não tem (o esquema do Blueprint recusa os dois campos).

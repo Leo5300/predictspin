@@ -149,6 +149,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chatbot/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Webhook do Telegram
+         * @description Só o Telegram chama, com o secret_token do setWebhook no cabeçalho X-Telegram-Bot-Api-Secret-Token. Responde 200 na hora; a resposta ao chat sai depois, por outra chamada. update_id repetido e o que não é mensagem de texto são ignorados.
+         */
+        post: operations["receberAtualizacaoTelegram"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/demo/cenario": {
         parameters: {
             query?: never;
@@ -1421,6 +1441,14 @@ export interface components {
             plataforma: "android" | "ios";
             /** Format: date-time */
             ultimo_uso_em: string;
+        };
+        AtualizacaoTelegramRequisicao: {
+            message?: components["schemas"]["TelegramMensagemRequisicao"];
+            /**
+             * Format: int64
+             * @description Identificador da atualização; repetido é ignorado
+             */
+            update_id?: number;
         };
         AvaliacaoResposta: {
             /**
@@ -3112,6 +3140,15 @@ export interface components {
             /** Format: int32 */
             janelas_normais: number;
         };
+        TelegramChatRequisicao: {
+            /** Format: int64 */
+            id?: number;
+        };
+        /** @description Mensagem nova; outros tipos de atualização não são tratados */
+        TelegramMensagemRequisicao: {
+            chat?: components["schemas"]["TelegramChatRequisicao"];
+            text?: string;
+        };
         TelemetriaPontoResposta: {
             /** Format: double */
             curtose: number;
@@ -3800,6 +3837,55 @@ export interface operations {
             };
             /** @description Muitas tentativas com falha */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+        };
+    };
+    receberAtualizacaoTelegram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtualizacaoTelegramRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Recebido */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requisição inválida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+            /** @description Segredo ausente ou errado, ou módulo desligado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+            /** @description Sem permissão para esta operação */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

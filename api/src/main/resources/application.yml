@@ -147,6 +147,24 @@ ps:
     lote: 100
     max-aparelhos: 10
 
+  # Chat do Telegram (docs/chatbot.md): consulta por comandos e aviso de alarme. Desligado por padrão e inativo
+  # sem o token. Os três segredos vêm só de variáveis de ambiente.
+  chatbot:
+    habilitado: ${PS_CHATBOT_HABILITADO:false}
+    token: ${TELEGRAM_BOT_TOKEN:}
+    # o mesmo secret_token do setWebhook (1 a 256 caracteres: letras, números, _ e -)
+    webhook-segredo: ${TELEGRAM_WEBHOOK_SEGREDO:}
+    # chat_id autorizados, separados por vírgula
+    chats: ${CHATBOT_CHATS:}
+    url: https://api.telegram.org
+    # cada chamada ao Telegram espera no máximo 5 s, com no máximo uma nova tentativa
+    timeout-ms: 5000
+    # avisa também o que é de dado simulado (sempre marcado como SIMULADO), para a demonstração
+    avisar-simulado: true
+    # no máximo um aviso por ponto e tipo (alarme, os, instrumento) a cada 15 min
+    intervalo-min: 15
+    fila-max: 200
+
   # Barra de demonstração (docs/demo.md): a API gera janelas SIMULADAS no ps-sim-01 para a apresentação.
   # Desligada por padrão: só o ambiente da apresentação liga (PS_DEMO_HABILITADO=true). Sem a variável, as rotas
   # /api/v1/demo respondem 404 e nenhuma janela é gerada.
