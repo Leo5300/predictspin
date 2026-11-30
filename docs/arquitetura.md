@@ -4,7 +4,7 @@ Data: 10/11/2026, atualizada em 11/11/2026 (firmware de 3 sensores e modo rápid
 (consultas do painel, eventos ao vivo e plano de coleta) e em 16/11/2026 (catálogos, receita do
 ensaio, eventos marcados e painel web completo) · Versão 3 ·
 telemetria agrupada em janela (ver [`der.md`](der.md)), autenticação de dispositivo por cabeçalho e
-coleta rotulada por ensaio. A v2 (18/09/2026) corrigiu ESP32-S3
+coleta rotulada por ensaio. Pacotes e situação do aplicativo atualizados em 30/11/2026. A v2 (18/09/2026) corrigiu ESP32-S3
 (inexistente no acervo) e sensores descartados (MLX90614, INMP441, BME280).
 
 ## Visão geral
@@ -77,16 +77,21 @@ Camadas Controller / Service / Repository, com pacotes por domínio e não por t
 ```
 br.senai.predictspin
 ├── comum          tratamento global de exceções, respostas padronizadas, paginação
-├── config         OpenAPI, CORS, Jackson, Flyway
-├── seguranca      JWT, BCrypt, autenticação de dispositivo, rate limiting
-├── maquina        local, máquina, ponto de medição, componente, dispositivo
-├── telemetria     ingestão, consulta (janelas completas, série agregada), baseline, ensaio,
+├── config         OpenAPI, CORS, relógio, agendamento, carga inicial
+├── seguranca      JWT, BCrypt, autenticação de dispositivo e do serviço de treino, limite de tentativas
+├── maquina        local, máquina, ponto de medição, componente, dispositivo, modo rápido
+├── telemetria     ingestão, fila de avaliação, consultas (janelas completas, série agregada), ensaio,
 │                  receita (correção com histórico), eventos marcados, exportação CSV
 ├── catalogo       materiais e ferramentas (nome normalizado único, desativar sem apagar)
-├── eventos        eventos ao vivo para o painel (SSE)
-├── alerta         avaliação contra baseline, classificação, severidade acumulada
-├── ordemservico   abertura automática, atribuição, ciclo de vida
-└── ia             vetor de características, conjunto de treino, modelos (ONNX), segunda opinião, tendência
+├── referencia     referência aprendida por ponto, medida, marcha, etapa e receita; filtro de qualidade
+├── alarme         avaliação de cada janela contra a referência: z, estado com atraso e histerese,
+│                  instrumento, severidade acumulada
+├── alerta         alertas ISA-18.2: ciclo de vida, supressão, histórico e indicadores
+├── ordemservico   abertura automática, assumir, concluir com o retorno do técnico
+├── ia             vetor de características, conjunto de treino, modelos (ONNX), segunda opinião, tendência
+├── eventos        eventos ao vivo para o painel e o app (SSE)
+├── push           notificação de alarme para o app pelo serviço de push do Expo (desligada por padrão)
+└── demo           janelas simuladas para apresentação (desligada por padrão)
 ```
 
 Regra: `Controller` não conhece entidade, só DTO. `Service` concentra regra de negócio e é onde os
@@ -276,8 +281,8 @@ cliente gerado do `openapi.json`. Leitura (L1 visão geral, L2 máquina, L3 pont
 coleta pelo celular (sessão encadeada T0 → T1 → T2 → T3 guardada no navegador, cada gravação é um
 ensaio na API); replay de ensaio gravado; diagnóstico. Tempo real pelo fluxo SSE acima, lido com
 `fetch` (o `EventSource` não manda `Authorization`), com volta à consulta periódica quando o fluxo
-cai. Alarmes e referência passam por dois adaptadores que hoje dizem "indisponível": quando a API
-tiver a regra, só eles mudam. Detalhes, decisões e revisão em [`painel.md`](painel.md).
+cai. Alarmes, ordens de serviço, referência e modelos têm telas próprias; as de alarme e referência
+falam com a API por dois adaptadores. Detalhes, decisões e revisão em [`painel.md`](painel.md).
 
 ## Arquitetura segundo a ISO 13374
 
@@ -288,9 +293,9 @@ tiver a regra, só eles mudam. Detalhes, decisões e revisão em [`painel.md`](p
 | SD · Detecção de estado | referência aprendida por ponto, medida, marcha, etapa e receita (mediana e 1,4826·MAD); z por medida; NORMAL, ATENÇÃO e ALARME com atraso e histerese em segundos; alerta de instrumento | API | **implementada** com dado simulado e testes; limites são proposta, a confirmar com o torno ([larmes.md](alarmes.md)) |
 | HA · Avaliação de saúde | alertas no padrão ISA-18.2 (estados, prioridade, supressão), explicação, componente provável e indicadores de desempenho do alarme; segunda opinião por modelo (Isolation Forest para anomalia, Random Forest para a classe provável), treinado em Python e executado na API com ONNX Runtime ([ia.md](ia.md)) | API (regra e inferência) e Python (só treino) | **implementada**: regra estatística decide; modelo é segunda opinião, provado só com dado simulado |
 | PA · Avaliação de prognóstico | tendência por ponto (Theil-Sen com intervalo de 95%) da severidade acumulada, da deriva e, com o canal habilitado, da temperatura do cabeçote, com estimativa de quando cruzaria o limite (faixa, nunca data de quebra) | API | **implementada e desabilitada por configuração** (`ps.tendencia.habilitada`), com estimativa de tendência; testada com séries sintéticas |
-| AG · Geração de recomendação | ordem de serviço com ação recomendada e retorno do técnico (rótulo para o treino) | API e painel | **implementada** com dado simulado; aplicativo móvel fora do escopo |
+| AG · Geração de recomendação | ordem de serviço com ação recomendada e retorno do técnico (rótulo para o treino) | API, painel e aplicativo | **implementada** com dado simulado; no aplicativo, o roteiro de teste no celular ainda não foi feito ([app.md](app.md)) |
 
-A apresentação (ISO 13374-4) é o painel, desenhado pela ISA-101; a integração vertical do trabalho é
+A apresentação (ISO 13374-4) é o painel, desenhado pela ISA-101, e o aplicativo para quem está ao lado da máquina; a integração vertical do trabalho é
 esse caminho do bloco DA ao AG.
 
 ## Ambiente
@@ -299,7 +304,7 @@ Docker Compose para banco e API no desenvolvimento. A publicação é feita no R
 `render.yaml` da raiz (serviço web em Docker, PostgreSQL gerenciado e o painel como site estático,
 com a política de segurança gerada no build); o passo a passo está em
 [`deploy-render.md`](deploy-render.md). A cada push e pull request o GitHub Actions compila a API,
-roda os testes com a meta de cobertura, os testes de `analise/` e, no job `painel`, lint, tipos,
-testes e build do painel. Manifests Kubernetes para a
+roda os testes com a meta de cobertura, os testes de `analise/`, no job `painel`, lint, tipos,
+testes e build do painel e, no job `app`, contrato, tipos, lint, Jest, `expo-doctor` e o bundle Android. Manifests Kubernetes para a
 demonstração de implantação reproduzível ainda não existem no repositório. Variáveis sensíveis por
 ambiente, nunca no repositório.

@@ -66,20 +66,20 @@ Detalhes de cada camada, fluxo de ingestão e decisões estruturais estão em
 
 ## Status atual
 
-Situação em 16/11/2026.
+Situação em 30/11/2026.
 
 | Parte | Situação |
 |---|---|
-| API (`api/`) | Pronta para a coleta e para o firmware de 3 sensores: login, usuários e papéis, máquinas, ingestão de telemetria (com `modo`, `amostras` e `amostras_esperadas` opcionais), modo rápido, consultas, ensaios rotulados, cobertura da coleta e exportação CSV com treino e validação separados; para o painel, documento OpenAPI fiel ao JSON, `GET /auth/eu`, janelas completas, série agregada, eventos ao vivo (SSE) e plano de coleta; catálogos de material e ferramenta, receita do corte no ensaio (correção com histórico) e eventos marcados durante a gravação (migração `V5`); velocidade RMS por ponto e rastreabilidade de cada janela (versão do firmware, calibração e eixo de cada ponto) e evento ao vivo `recuperacao` para o reenvio em massa depois de uma queda de rede (migração `V6`). 386 testes automatizados. |
-| Banco | PostgreSQL 16 com o modelo criado pelo Flyway (`V1`), carga inicial (`V2`: máquina `TORNO-01`, pontos A, B e C, canais) e `V3` (condições `desbalanceamento` e `sensor_solto`, modo e amostras da janela, modo rápido da máquina) `V4` (plano de coleta da máquina) `V5` (catálogos, receita do ensaio, histórico de correções e eventos marcados) e `V6` (velocidade RMS em `TELEMETRIA`; versão do firmware, calibração e eixos em `JANELA`). |
-| Alerta e ordem de serviço | Regra de z com referência aprendida, alertas ISA-18.2 e OS com retorno do técnico (IA parte A, [`docs/alarmes.md`](docs/alarmes.md)); avaliação numa fila por máquina, fora da resposta da ingestão (19/11/2026). |
-| IA: segunda opinião (parte B, 20/11/2026) | Isolation Forest (anomalia) e Random Forest (classe provável) treinados em Python (`analise/treino`, linha de comando ou serviço FastAPI em Docker) e executados na API com ONNX Runtime; botão Treinar com versão, ativação só por ADMIN, validação por ensaio e por dia, comparação com a regra, retorno da OS como rótulo; tendência e fusão com canais lentos prontas e **desabilitadas por configuração** ([`docs/ia.md`](docs/ia.md)). **Só provado com dado simulado**: modelos e limites valem depois dos ensaios rotulados no torno. |
-| Firmware (`firmware/`) | Reescrito para 3 ADXL345 e o FC-51: aquisição no núcleo 1 (FIFO a 1600 Hz), características em fluxo, envio HTTPS à API com fila em RAM e LittleFS, modo rápido, tela, LEDs e sinal bruto binário pela serial. Segunda rodada (17/11): calibração de ganho e offset por sensor pela serial, velocidade RMS em mm/s (10 Hz a ~800 Hz, sem comparação com a ISO 20816), versão do firmware e calibração em cada janela, reenvio da fila em ritmo controlado e largura do pulso do FC-51 no diagnóstico. Compila e passa em 77 testes nativos; **nada foi testado em hardware**. Roteiro de bancada, com as medições que viram número para o artigo, em [`docs/teste-bancada-firmware.md`](docs/teste-bancada-firmware.md). |
-| Análise (`analise/`) | Captura da serial (`captura.py`, binário de 3 sensores e texto antigo de 1), espectro com janela de Hann e ordens (`espectro.py`), simulador de telemetria (`simulador.py`, que obedece ao modo rápido e manda velocidade estimada e rastreabilidade) e contas de bancada (`bancada.py`: piso de ruído, teste-reteste e banda acima de 800 Hz). |
-| Painel web (`painel/`) | **Partes A e B prontas:** leitura (visão geral, máquina com mapa de ordens comparado ao típico de cada linha, ponto com tendência e AO VIVO), coleta de ensaios pelo celular (receita com catálogos, checagem antes de gravar, REC, fita, eventos marcados, sessão T0 → T1 → T2 → T3, matriz de cobertura, exportação CSV), replay de ensaio gravado, diagnóstico (dispositivos, qualidade, catálogos, usuários), alarmes (ISA-18.2), ordens de serviço com retorno do técnico, referência aprendida e diagnóstico da regra de alarme, paleta de comandos (Ctrl+K) e explicações "?". Testado localmente com dados simulados, sem celular real; site estático descrito no `render.yaml`, **não publicado** ([`docs/painel.md`](docs/painel.md)). |
-| Aplicativo (`mobile/`) | **Parte A pronta (22/11/2026):** entrada com sessão no SecureStore e biometria, máquina (placa de estado, rotação, pontos A, B e C com estado, régua de desvio e sparkline, detalhe do ponto), alarmes ISA-18.2 ao vivo (reconhecer segurando, suprimir só ADMIN, segunda opinião), conta (tema, fonte, biometria, sair). 92 testes no Jest; bundle Android monta. **Não testado em celular** ([`docs/app.md`](docs/app.md), roteiro em [`docs/app-teste-celular.md`](docs/app-teste-celular.md)). |
-| Integração contínua | Workflow em `.github/workflows/ci.yml` (API, `analise/`, painel e app: lint, tipos, testes e build); o resultado no GitHub não foi conferido nesta atualização. Os testes nativos do firmware e os de ponta a ponta do painel não estão no CI. |
-| Publicação no Render | `render.yaml` (API, banco e painel como site estático) e roteiro escritos; segundo o responsável, a API está publicada (não conferido nesta atualização). O painel ainda não foi publicado. |
+| API (`api/`) | Login e papéis, máquinas, ingestão de telemetria, modo rápido, consultas e eventos ao vivo (SSE), ensaios rotulados com receita e eventos marcados, cobertura e exportação CSV, referência aprendida, alarmes ISA-18.2, ordens de serviço, modelos de segunda opinião, push do app e a demonstração simulada (desligada por padrão). 435 testes automatizados (30/11/2026). |
+| Banco | PostgreSQL 16 com o modelo criado pelo Flyway, `V1` a `V11`: modelo inicial e carga (`V1`, `V2`), três sensores (`V3`), plano de coleta (`V4`), catálogos, receita e eventos (`V5`), rastreabilidade e velocidade (`V6`), referência, alarme e OS (`V7`, `V8`), modelos (`V9`), aparelhos de push (`V10`) e janelas da demonstração (`V11`). |
+| Alarme e ordem de serviço | Regra de z contra a referência aprendida, atraso e histerese, alertas ISA-18.2 e OS com retorno do técnico ([`docs/alarmes.md`](docs/alarmes.md)); avaliação numa fila por máquina, fora da resposta da ingestão. Os limites são proposta, a confirmar com o torno. |
+| IA: segunda opinião | Isolation Forest (anomalia) e Random Forest (classe provável) treinados em Python (`analise/treino`, linha de comando ou serviço em Docker) e executados na API com ONNX Runtime; ativação só por ADMIN; tendência e fusão com canais lentos prontas e **desabilitadas por configuração** ([`docs/ia.md`](docs/ia.md)). **Só provado com dado simulado.** |
+| Painel web (`painel/`) | Visão geral, máquina, ponto, coleta, replay, diagnóstico, alarmes, ordens de serviço, modelos e a barra de demonstração ([`docs/painel.md`](docs/painel.md), [`docs/demo.md`](docs/demo.md)). Descrito no `render.yaml`; a publicação não foi conferida nesta atualização. |
+| Aplicativo (`mobile/`) | **Partes A e B no código:** entrada com sessão e biometria, máquina com tendência por ponto, alarmes ao vivo, ordens de serviço, coleta, modelos (ADMIN), conta e push ([`docs/app.md`](docs/app.md)). Em 23/11/2026 abriu num iPhone pelo Expo Go, o login no Render funcionou e a tela atualizou ao vivo; o roteiro por passo ([`docs/app-teste-celular.md`](docs/app-teste-celular.md)) **não foi feito**, não há registro de teste em Android e **nenhum push real foi enviado**. |
+| Firmware (`firmware/`) | 3 ADXL345 e FC-51: aquisição no núcleo 1, características em fluxo, envio HTTPS com fila, modo rápido, calibração e velocidade RMS. Compila e passa nos testes nativos (17/11/2026); **não testado em hardware** ([`docs/teste-bancada-firmware.md`](docs/teste-bancada-firmware.md)). |
+| Análise (`analise/`) | Captura da serial, espectro, simulador de telemetria, treino dos modelos e contas de bancada. |
+| Integração contínua | [`.github/workflows/ci.yml`](.github/workflows/ci.yml): API, `analise/`, painel e app. Em 27/11 o job do app falhou no `expo-doctor` por pacotes atrás da SDK. Os pacotes foram atualizados em 30/11 (`expo-doctor` 20/20 no notebook); a CI só roda de novo depois do envio. Firmware e testes de ponta a ponta do painel não estão na CI. |
+| Publicação no Render | `render.yaml` (API, banco e painel como site estático) e roteiro em [`docs/deploy-render.md`](docs/deploy-render.md). Nada foi conferido no Render nesta atualização. |
 
 Todos os dados de vibração que passaram pela API local até agora são **simulados**. O envio do
 ESP32 real ainda não foi feito.
@@ -91,10 +91,10 @@ predictspin
 ├── api                  backend Spring Boot (código, migrações, testes, Dockerfile)
 ├── firmware             código do ESP32 (PlatformIO): src/ hardware, lib/ lógica pura, test/ testes nativos
 ├── painel               painel web (React + Vite): telas, componentes de instrumento, testes
-├── analise              scripts Python: captura, espectro, simulador e seus testes
+├── analise              scripts Python: captura, espectro, simulador, treino dos modelos e testes
 ├── carga                teste de carga com k6
 ├── docs                 arquitetura, modelo de dados, contrato, firmware, implantação, testes
-├── mobile               aplicativo React Native (Expo), parte A
+├── mobile               aplicativo React Native (Expo)
 ├── .github/workflows    integração contínua
 ├── docker-compose.yml   banco e API para desenvolvimento
 ├── render.yaml          Blueprint do Render
@@ -176,7 +176,10 @@ visual e o funcionamento dos eventos estão em [`docs/painel.md`](docs/painel.md
 | `/coleta/ensaios` | ensaios gravados: filtros, receita, eventos, correção com histórico, descarte e CSV |
 | `/coleta/ensaios/:id/replay` | replay de um ensaio gravado |
 | `/diagnostico` | diagnóstico: dispositivos, qualidade das janelas, catálogos, usuários (ADMIN) e versão |
-| `/alarmes` | alarmes e ordens de serviço (hoje diz que a regra de alarme ainda não existe na API) |
+| `/alarmes` | alarmes e ordens de serviço |
+| `/alarmes/:id` | detalhe do alarme: explicação, ação recomendada, histórico, reconhecer e suprimir |
+| `/ordens/:id` | detalhe da OS: alarme de origem, assumir e concluir com o retorno do técnico |
+| `/coleta/modelos` | versões dos modelos: treinar (ADMIN e TECNICO), métricas e ativação (ADMIN) |
 
 ## Variáveis de ambiente
 
@@ -203,6 +206,10 @@ Nenhum segredo fica no repositório. Tudo vem de variáveis de ambiente, listada
 | `DISPOSITIVO_SIM_CHAVE` | sim | | chave do simulador (`ps-sim-01`) |
 | `PREDICTSPIN_URL` | não | `http://localhost:8080` | endereço da API usado pelo simulador |
 | `NVD_API_KEY` | só para a verificação de dependências | | chave gratuita da base NVD |
+| `PUSH_HABILITADO`, `PUSH_INTERVALO_MIN` | não | `false`, `15` | push do app e intervalo mínimo por ponto e tipo ([`docs/app-push.md`](docs/app-push.md)) |
+| `EXPO_ACCESS_TOKEN` | não | | só com a segurança de push ligada no Expo |
+| `TREINO_URL`, `TREINO_CHAVE` | não | | serviço de treino dos modelos e a chave compartilhada ([`docs/ia.md`](docs/ia.md)) |
+| `PS_DEMO_HABILITADO` | não | `false` | demonstração com dado simulado ([`docs/demo.md`](docs/demo.md)) |
 
 A carga inicial só cria o que ainda não existe: mudar `ADMIN_SENHA` ou as chaves de dispositivo
 depois da primeira subida não altera o que já está no banco.
@@ -264,6 +271,15 @@ A descrição completa, com exemplos, está no Swagger (`/swagger-ui`). O docume
 | `GET /maquinas/{id}/alarmes/diagnostico` | autenticado | indicadores de desempenho do alarme, severidade, deriva, piso de ruído e calibração por ponto |
 | `GET /ordens-servico`, `GET /ordens-servico/{id}` | autenticado | ordens de serviço abertas pela regra; filtros máquina, status, ponto, simulado |
 | `POST /ordens-servico/{id}/assumir`, `POST /ordens-servico/{id}/concluir` | ADMIN, TECNICO | assume a OS e conclui com o retorno do técnico (`confirmada` ou `rejeitada`) e comentário |
+| `GET /maquinas/{id}/modelos`, `GET /modelos/{id}` | autenticado | versões dos modelos, com métricas e comparação com a regra |
+| `POST /maquinas/{id}/modelos/treinar` | ADMIN, TECNICO | cria um trabalho de treino |
+| `POST /modelos/{id}/ativar` | ADMIN | ativa uma versão |
+| `GET /maquinas/{id}/treino/trabalhos`, `GET /treino/trabalhos/{id}` | autenticado | andamento dos treinos |
+| `GET /maquinas/{id}/ia/diagnostico`, `GET /maquinas/{id}/tendencia` | autenticado | situação do modelo ativo e tendência por ponto (desabilitada por padrão) |
+| `/treino/servico/**` | serviço de treino (`X-Treino-Chave`) | conjunto de treino e entrega do resultado |
+| `PUT /push/aparelhos`, `POST /push/aparelhos/remover` | autenticado | registra e remove o celular que recebe push |
+| `GET /push/diagnostico` | ADMIN | contadores do push |
+| `GET /demo/estado`, `POST /demo/cenario`, `POST /demo/zerar` | ADMIN | demonstração com dado simulado; 404 com ela desligada |
 | `GET /actuator/health` | público | situação da API |
 | `GET /swagger-ui`, `GET /v3/api-docs` | público | documentação |
 
@@ -283,10 +299,9 @@ cd api
 .\mvnw.cmd -B verify
 ```
 
-Resultado em 17/11/2026 (Java 21, depois da migração `V6`): **251 testes, nenhuma falha**. Cobertura de
-linhas medida pelo JaCoCo (`target/site/jacoco/jacoco.csv`): **98,3 %** nas classes de regra
-(`*Service`) e **94,8 %** no projeto inteiro (em 16/11, com 229 testes: 98,2 % e 94,7 %). O build falha se a
-cobertura das classes de regra ficar abaixo de 70 %. O relatório fica em
+Resultado em 30/11/2026 (Java 21, notebook com Windows 11): **435 testes, nenhuma falha**. Cobertura medida pelo
+JaCoCo (`target/site/jacoco/jacoco.csv`): **96,67 % das linhas** no projeto inteiro e **98,44 %** nas classes
+de regra (`*Service`). O build falha se a cobertura das classes de regra ficar abaixo de 70 %. O relatório fica em
 `api/target/site/jacoco/index.html`.
 
 **Aplicativo.** Jest com a meta de 85 % de linhas em `src/dominio` e `src/api`; a fumaça precisa do compose e do
@@ -298,7 +313,9 @@ npm run typecheck; npm run lint; npm run test:cobertura
 npm run fumaca
 ```
 
-Resultado em 22/11/2026: **92 testes, nenhuma falha**; linhas cobertas: `src/dominio` 100 %, `src/api` 96,63 %.
+Resultado em 30/11/2026, com `npx jest --maxWorkers=2 --coverage`: **199 testes, nenhuma falha** (19 suítes); linhas
+cobertas: `src/dominio` 99,76 %, `src/api` 99,40 %. Num notebook de 7,8 GB, o paralelismo padrão do Jest derrubou
+suítes por falta de memória: use `--maxWorkers=2`. `npx expo-doctor`: 20/20. A fumaça não foi repetida em 30/11.
 
 **Painel web.** Os testes de ponta a ponta usam o compose local e ligam o próprio simulador; leem as
 credenciais do `.env` e ignoram variáveis de ambiente do computador.
@@ -310,9 +327,11 @@ npx playwright install chromium     # uma vez
 npm run test:e2e
 ```
 
-Resultado em 16/11/2026 (Node 24.14.0, Vite 8.3.8, Vitest 5.1.0): ESLint e TypeScript sem avisos;
-**132 testes no Vitest** (15 arquivos), com **97,7 %** das linhas de `src/dominio/` cobertas (provedor
-v8, instalado só para a medição, fora do `package.json`); **38 cenários no Playwright**, nenhuma falha.
+Vitest em 30/11/2026 (Node 24.14.0): **176 testes, nenhuma falha** (20 arquivos).
+
+As medições a seguir são de 16/11/2026 e **não foram repetidas** (Vite 8.3.8, Vitest 5.1.0): ESLint e TypeScript
+sem avisos; **97,7 %** das linhas de `src/dominio/` cobertas (provedor v8, instalado só para a medição, fora do
+`package.json`); **38 cenários no Playwright**, nenhuma falha.
 Inclui o fluxo completo da coleta no celular (390×844, toque emulado), replay, diagnóstico, axe (zero
 violações graves ou críticas em todas as telas, nos dois temas), teclado, paleta de comandos e os
 piores casos (textos e valores no limite, 100 itens de catálogo, 100 ensaios, plano de 18 rotações,
@@ -330,7 +349,7 @@ pip install -r requirements.txt
 python -m pytest -q
 ```
 
-Resultado em 17/11/2026: **142 testes, nenhuma falha** (simulador, captura, espectro e `bancada.py`).
+Resultado em 30/11/2026: **188 testes, nenhuma falha**.
 
 **Firmware.** Compilação para o ESP32 e testes nativos da lógica pura (precisa de `g++` no PATH;
 foi usado o WinLibs, `winget install BrechtSanders.WinLibs.POSIX.UCRT`):
@@ -357,8 +376,9 @@ cd api
 Esta verificação **ainda não tem resultado**: a tentativa feita sem `NVD_API_KEY` falhou ao baixar
 a base do NVD. A chave é gratuita (<https://nvd.nist.gov/developers/request-an-api-key>).
 
-**Integração contínua.** O workflow roda os testes da API, de `analise/` e do painel (lint, tipos,
-Vitest e build) a cada `push` e `pull request`.
+**Integração contínua.** A cada `push` e `pull request`, o workflow roda os testes da API, de `analise/`, do painel
+(lint, tipos, Vitest e build) e do app (contrato e tokens, tipos, lint, Jest com cobertura, `expo-doctor`, bundle
+Android e conferência da galeria).
 
 ## Simulador
 
@@ -429,6 +449,8 @@ Etapas do protocolo de ensaios, como o simulador as representa:
 | [`docs/painel.md`](docs/painel.md) | painel web: como rodar, decisões, direção visual, tokens, eventos e AO VIVO, revisão, Parte B |
 | [`docs/app.md`](docs/app.md) | aplicativo: o que faz por papel, normas seguidas, como rodar no Expo Go, medições, limitações |
 | [`docs/app-teste-celular.md`](docs/app-teste-celular.md) | roteiro de teste do app no celular (faça / esperado / se não acontecer) |
+| [`docs/app-push.md`](docs/app-push.md) | push de alarme no Android: passos manuais e diagnóstico |
+| [`docs/demo.md`](docs/demo.md) | demonstração ao vivo com dado simulado |
 | [`docs/der.md`](docs/der.md) | modelo de dados |
 | [`docs/payload.md`](docs/payload.md) | contrato de `POST /api/v1/telemetria` e modo rápido |
 | [`docs/firmware.md`](docs/firmware.md) | firmware: pinos, núcleos, filtragem, fila, protocolo serial, limites |

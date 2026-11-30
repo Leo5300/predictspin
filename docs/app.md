@@ -6,11 +6,14 @@ trouxe a fundação, a entrada com sessão e biometria, a tela da máquina, os a
 trouxe o push de alarme no celular ([`app-push.md`](app-push.md)), a tendência do ponto, as ordens de
 serviço, a coleta ao lado do torno e os modelos da IA (só ADMIN).
 
-**Situação (24/11/2026):** compila, passa nos testes automáticos, roda a fumaça contra a API local e monta o
-bundle Android de produção. **Nada foi testado num celular, e o push nunca foi enviado de verdade**: tudo que
-depende do aparelho (Expo Go, APK, biometria, haptics, fontes, tema, teclado, gesto de segurar, arrasto no
-gráfico, eventos ao vivo pela rede, notificação) está no roteiro [`app-teste-celular.md`](app-teste-celular.md),
-com as colunas de resultado vazias.
+**Situação (30/11/2026):** compila, passa nos testes automáticos e monta o bundle Android de produção; a fumaça
+contra a API local foi rodada em 24/11. Em **23/11/2026** o app abriu num **iPhone pelo Expo Go** (SDK 58), o login
+na API do Render funcionou (depois da correção do tratamento da resposta do `fetch` do Expo) e a tela atualizou ao
+vivo com o simulador enviando dado. Esse teste não foi anotado passo a passo: **o roteiro
+[`app-teste-celular.md`](app-teste-celular.md) ainda não foi feito** e as colunas de resultado seguem vazias. Não há
+registro de teste em Android, e **o push nunca foi enviado de verdade**. O que depende do aparelho (APK, biometria,
+haptics, fontes, tema, teclado, gesto de segurar, arrasto no gráfico, notificação e o resto do roteiro) continua
+sem comprovação.
 
 ## O que o app faz, por papel
 
@@ -133,6 +136,13 @@ npm run fumaca           # com o compose e o simulador no ar: entra, lê máquin
                          # abre e encerra um ensaio simulado, assume e conclui uma OS simulada
 ```
 
+## Medições de 30/11/2026 (atualização dos pacotes da SDK)
+
+No notebook (Windows 11, Node 24.14), depois de `npx expo install --fix`, sem ler o `mobile/.env`: tipos, lint,
+`api:conferir` e `tema:conferir` passaram; Jest com `--maxWorkers=2`, 199 testes em 19 suítes, sem falha (linhas:
+`src/api` 99,40 %, `src/dominio` 99,76 %); `npx expo-doctor` 20/20; export Android com bundle Hermes de 5.171.653
+bytes; conferência do bundle sem a galeria e sem exemplos de teste.
+
 ## Medições da parte B (24/11/2026, no notebook, Windows 11, Node 24.14)
 
 - Jest: **199 testes em 19 suítes, nenhuma falha** (`npm run test:cobertura`, cache limpo). Cobertura de linhas:
@@ -182,7 +192,8 @@ ver o estado agora e responder a um alarme.
 
 ## Limitações conhecidas
 
-- **Nada testado em celular** (ver o roteiro). Compilar o bundle não é testar no aparelho.
+- **Roteiro no celular não feito.** Só há o teste de 23/11 no iPhone descrito no começo deste documento, sem
+  anotação por passo e sem Android. Compilar o bundle não é testar no aparelho.
 - **Face ID no Expo Go do iPhone não funciona** (o Expo Go não declara a permissão); o sistema cai na senha do
   aparelho. A digital no Android funciona no Expo Go. O Face ID de verdade só num build próprio do iPhone, que pede a conta paga do Apple Developer Program (fora
   deste projeto).
