@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { LogOut, Moon, Sun } from 'lucide-react'
 
 import { sair } from '@/api/autenticacao'
+import { IndicadorDeNaoReconhecidos } from '@/componentes/alarmes/IndicadorDeNaoReconhecidos'
 import { useSaude } from '@/api/saude'
 import type { Usuario } from '@/api/tipos'
 import { FormaDeEstado } from '@/componentes/instrumento/FormaDeEstado'
@@ -84,6 +85,9 @@ export function BarraSuperior({
           <LinkDeNavegacao para="/diagnostico">Diagnóstico</LinkDeNavegacao>
           <LinkDeNavegacao para="/alarmes">Alarmes</LinkDeNavegacao>
         </nav>
+
+        {/* enquanto houver alarme sem reconhecimento, ele fica na barra (fixa no computador) */}
+        <IndicadorDeNaoReconhecidos className="col-span-3 row-start-5" />
 
         <div className="col-span-3 row-start-3 flex items-center gap-x-4 sm:ml-auto">
           <Conexao />

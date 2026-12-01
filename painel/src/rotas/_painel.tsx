@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
 import { useSessao } from '@/api/sessao'
+import { VigiaDeAlarmes } from '@/componentes/alarmes/VigiaDeAlarmes'
 import { BarraDeDemonstracao } from '@/componentes/casca/BarraDeDemonstracao'
 import { BarraSuperior } from '@/componentes/casca/BarraSuperior'
 import { PaletaDeComandos } from '@/componentes/casca/PaletaDeComandos'
@@ -59,6 +60,8 @@ function CascaDoPainel() {
         <Outlet />
       </main>
       <BarraDeDemonstracao papel={sessao.usuario.papel} />
+      {/* aviso de alarme novo em qualquer tela: anuncia, não reconhece */}
+      <VigiaDeAlarmes />
     </div>
   )
 }

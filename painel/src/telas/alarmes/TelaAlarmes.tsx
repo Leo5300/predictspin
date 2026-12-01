@@ -26,7 +26,12 @@ import {
   type Aba,
   type Filtros,
 } from '@/dominio/ocorrencia'
-import { useFonte } from '@/estado/preferencias'
+import {
+  definirAvisoDuracaoS,
+  OPCOES_DO_AVISO_S,
+  useAvisoDuracaoS,
+  useFonte,
+} from '@/estado/preferencias'
 import { useAgora } from '@/estado/relogio'
 import { useAcoesDeAlarme } from '@/hooks/useAcoesDeAlarme'
 import { useAlarmesAoVivo } from '@/hooks/useAlarmesAoVivo'
@@ -252,6 +257,7 @@ export function TelaAlarmes({ aba, aoTrocarAba }: { aba: Aba; aoTrocarAba: (aba:
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 className="text-24 font-semibold">Alarmes e ordens de serviço</h1>
         {simulado ? <SeloSim /> : null}
+        <DuracaoDoAviso />
       </header>
       <Painel>
         <Tabs.Root
@@ -305,6 +311,27 @@ export function TelaAlarmes({ aba, aoTrocarAba }: { aba: Aba; aoTrocarAba: (aba:
         </Tabs.Root>
       </Painel>
     </div>
+  )
+}
+
+/** Quanto tempo o aviso de alarme novo fica na tela (WCAG 2.2.1: o tempo é ajustável). */
+function DuracaoDoAviso() {
+  const duracao = useAvisoDuracaoS()
+  return (
+    <label className="ml-auto flex items-center gap-2 text-comum text-apoio">
+      Aviso de alarme novo fecha em
+      <select
+        value={duracao}
+        onChange={(e) => definirAvisoDuracaoS(Number(e.target.value))}
+        className="h-10 border border-linha-forte bg-modulo px-2 text-comum text-texto"
+      >
+        {OPCOES_DO_AVISO_S.map((s) => (
+          <option key={s} value={s}>
+            {s === 0 ? 'só quando eu fechar' : `${s} s`}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }
 

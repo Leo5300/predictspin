@@ -9,6 +9,11 @@ export type Tema = 'claro' | 'grafite'
 
 const CHAVE_FONTE = 'ps.fonte'
 const CHAVE_TEMA = 'ps.tema'
+const CHAVE_AVISO = 'ps.aviso-alarme-s'
+
+/** Em quantos segundos o aviso de alarme novo fecha sozinho; 0 = só quando a pessoa fechar. */
+export const OPCOES_DO_AVISO_S = [15, 30, 60, 0] as const
+const AVISO_PADRAO_S = 15
 
 /** Cor de fundo de cada tema, para a barra do navegador no celular (igual a --superficie-fundo). */
 const COR_DO_NAVEGADOR: Record<Tema, string> = { claro: '#d1d1d1', grafite: '#161616' }
@@ -29,7 +34,14 @@ function gravar(chave: string, valor: string) {
   }
 }
 
+function lerDuracaoDoAviso(): number {
+  const guardado = ler(CHAVE_AVISO)
+  const valor = guardado === null ? NaN : Number(guardado)
+  return (OPCOES_DO_AVISO_S as readonly number[]).includes(valor) ? valor : AVISO_PADRAO_S
+}
+
 let fonte: Fonte = ler(CHAVE_FONTE) === 'simulado' ? 'simulado' : 'real'
+let avisoS = lerDuracaoDoAviso()
 let tema: Tema = ler(CHAVE_TEMA) === 'claro' ? 'claro' : 'grafite'
 
 const ouvintes = new Set<() => void>()
@@ -55,6 +67,17 @@ export function definirFonte(nova: Fonte) {
   if (nova === fonte) return
   fonte = nova
   gravar(CHAVE_FONTE, nova)
+  avisar()
+}
+
+export function useAvisoDuracaoS(): number {
+  return useSyncExternalStore(assinar, () => avisoS)
+}
+
+export function definirAvisoDuracaoS(segundos: number) {
+  if (segundos === avisoS) return
+  avisoS = segundos
+  gravar(CHAVE_AVISO, String(segundos))
   avisar()
 }
 
