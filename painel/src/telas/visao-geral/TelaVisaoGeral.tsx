@@ -29,9 +29,12 @@ import { ordenarCodigos } from '@/dominio/pontos'
 import { definirFonte, useFonte } from '@/estado/preferencias'
 import { definirTransporte, definirUltimaObservacao } from '@/estado/transporte'
 import { useFrescorDaMaquina } from '@/hooks/useFrescorDaMaquina'
+import { useListasDeOcorrencias } from '@/hooks/useListasDeOcorrencias'
 import { useTelaEstreita } from '@/hooks/useTelaEstreita'
 import { Explica } from '@/componentes/ui/explica'
 import { cn } from '@/lib/utils'
+
+import { FaixaDeResumo, OcorrenciasAtivas } from './Ocorrencias'
 
 /** Colunas da linha de máquina quando o módulo é largo; abaixo disso as células se empilham. */
 const COLUNAS =
@@ -49,15 +52,24 @@ const CABECALHOS = [
   'Dispositivo',
 ]
 
+/** A visão geral não assina os eventos ao vivo: as ocorrências são consultadas de tempos em tempos. */
+const INTERVALO_DAS_OCORRENCIAS_MS = 15_000
+
 /**
- * L1 — Visão geral. Uma linha por máquina (não cartões): código, estado, rotação, RMS de cada
- * ponto com a tendência dos últimos 15 min, avaliação, ensaio aberto e dispositivo.
+ * L1 — Visão geral. No topo, o resumo das ocorrências (cada número leva à aba certa); uma linha por
+ * máquina (não cartões): código, estado, rotação, RMS de cada ponto com a tendência dos últimos 15 min,
+ * avaliação, ensaio aberto e dispositivo; embaixo, as ocorrências ativas.
  */
 export function TelaVisaoGeral() {
   const fonte = useFonte()
   const simulado = fonte === 'simulado'
   const maquinas = useQuery(consultaMaquinas())
   const lista = useMemo(() => maquinas.data?.conteudo ?? [], [maquinas.data])
+  const ocorrencias = useListasDeOcorrencias(
+    simulado,
+    {},
+    { intervaloMs: INTERVALO_DAS_OCORRENCIAS_MS },
+  )
 
   const ultimas = useQueries({
     queries: lista.map((maquina) => ({
@@ -106,6 +118,8 @@ export function TelaVisaoGeral() {
           </p>
         ) : null}
       </div>
+
+      <FaixaDeResumo listas={ocorrencias} />
 
       {semMedicaoReal ? (
         <Painel>
@@ -167,6 +181,8 @@ export function TelaVisaoGeral() {
           )}
         </Modulo>
       </Painel>
+
+      <OcorrenciasAtivas listas={ocorrencias} />
     </div>
   )
 }
@@ -206,7 +222,7 @@ function LinhaDaMaquina({ maquina, simulado, ultima, carregando }: PropsDaLinha)
       data-velho={velho || undefined}
       data-estado={estado}
       className={cn(
-        'relative grid grid-cols-2 items-center gap-x-4 gap-y-3 border-b border-linha px-3 py-2 last:border-b-0 @min-[40rem]:grid-cols-3',
+        'relative grid grid-cols-2 items-center gap-x-4 gap-y-3 border-b border-linha px-3 py-4 last:border-b-0 @min-[40rem]:grid-cols-3',
         // hover no tom rebaixado: o texto de dado velho continua com contraste AA sobre ele
         '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-rebaixo',
         COLUNAS,
@@ -219,13 +235,13 @@ function LinhaDaMaquina({ maquina, simulado, ultima, carregando }: PropsDaLinha)
         <Link
           to="/maquinas/$maquinaId"
           params={{ maquinaId: maquina.id }}
-          className="valor block truncate text-15 font-semibold text-texto underline-offset-4 after:absolute after:inset-0 [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
+          className="valor block truncate text-18 font-semibold text-texto underline-offset-4 after:absolute after:inset-0 [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
           title={maquina.codigo}
         >
           {maquina.codigo}
         </Link>
         <p
-          className="truncate text-12 text-apoio"
+          className="truncate text-comum text-apoio"
           title={`${maquina.modelo} · ${maquina.local.nome}`}
         >
           {maquina.modelo} · {maquina.local.nome} ({maquina.local.uf})
@@ -268,7 +284,7 @@ function LinhaDaMaquina({ maquina, simulado, ultima, carregando }: PropsDaLinha)
                 <span className="flex items-baseline gap-1">
                   <span
                     className={cn(
-                      'valor text-15 font-medium text-texto',
+                      'valor text-18 font-medium text-texto',
                       !velho &&
                         classeDoDesvio(
                           desvioDoZ(janela?.pontos[codigo]?.avaliacao?.z.rms_g, limites),
@@ -289,7 +305,7 @@ function LinhaDaMaquina({ maquina, simulado, ultima, carregando }: PropsDaLinha)
                   }
                   velho={velho}
                   largura={estreita ? 72 : 128}
-                  altura={22}
+                  altura={44}
                   descricao={`RMS do ponto ${codigo} nos últimos 15 minutos`}
                 />
               </span>
