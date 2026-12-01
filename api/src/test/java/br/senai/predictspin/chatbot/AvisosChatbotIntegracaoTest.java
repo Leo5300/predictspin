@@ -119,6 +119,14 @@ class AvisosChatbotIntegracaoTest extends AlarmeIntegracaoBase {
         assertThat(avisosQueComecamCom("SIMULADO · ALARME · ")).hasSize(2);
     }
 
+    /** Zerar a demonstração pode apagar o alerta entre o commit e a vez dele na fila. */
+    @Test
+    void avisoDeOrigemJaApagadaNaoEEnviado() {
+        avisos.processar(new AvisosChatbot.Aviso("alarme", 999_999L, null, true, "texto"));
+        assertThat(FALSO.pedidos).isEmpty();
+        assertThat(contar("chatbot_envio")).isZero();
+    }
+
     @Test
     void reconhecimentoENormalizacaoNaoAvisam() throws Exception {
         Instant t = enviarSequencia(agora(), 6, 1120, A_ATENCAO);

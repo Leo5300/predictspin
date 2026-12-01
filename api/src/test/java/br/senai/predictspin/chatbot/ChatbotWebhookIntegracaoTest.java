@@ -163,6 +163,51 @@ class ChatbotWebhookIntegracaoTest extends IntegracaoBase {
     }
 
     @Test
+    void comandoPeloWebhookConsultaOBanco() throws Exception {
+        webhook(TelegramFalso.SEGREDO, mensagem(60, CHAT, "/estado")).andExpect(status().isOk());
+        webhook(TelegramFalso.SEGREDO, mensagem(61, CHAT, "/alarmes")).andExpect(status().isOk());
+        webhook(TelegramFalso.SEGREDO, mensagem(62, CHAT, "/os")).andExpect(status().isOk());
+        aguardar();
+        assertThat(FALSO.textos()).containsExactly("TORNO-01 · sem dados: nenhuma janela recebida.",
+                ComandosChatbot.SEM_ALARMES, ComandosChatbot.SEM_ORDENS);
+    }
+
+    @Test
+    void diagnosticoSoAdminSemTokenSegredoNemChatId() throws Exception {
+        webhook(TelegramFalso.SEGREDO, mensagem(70, ESTRANHO, "/estado")).andExpect(status().isOk());
+        webhook(TelegramFalso.SEGREDO, mensagem(70, ESTRANHO, "/estado")).andExpect(status().isOk());
+        aguardar();
+        FALSO.modo.set(TelegramFalso.Modo.RECUSA_401);
+        webhook(TelegramFalso.SEGREDO, mensagem(71, CHAT, "/ajuda")).andExpect(status().isOk());
+        aguardar();
+
+        mvc.perform(get("/api/v1/chatbot/diagnostico")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/chatbot/diagnostico").header(CABECALHO, TelegramFalso.SEGREDO))
+                .andExpect(status().isUnauthorized());
+        for (String papel : new String[] {"TECNICO", "OPERADOR"}) {
+            mvc.perform(comToken(get("/api/v1/chatbot/diagnostico"), tokenDe(papel)))
+                    .andExpect(status().isForbidden());
+        }
+        String texto = mvc.perform(comToken(get("/api/v1/chatbot/diagnostico"), tokenAdmin()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(texto).doesNotContain(TelegramFalso.TOKEN).doesNotContain(TelegramFalso.SEGREDO)
+                .doesNotContain(Long.toString(CHAT)).doesNotContain("100200").doesNotContain(Long.toString(ESTRANHO));
+        var d = json.readTree(texto);
+        assertThat(d.get("habilitado").asBoolean()).isTrue();
+        assertThat(d.get("ativo").asBoolean()).isTrue();
+        assertThat(d.get("webhook_com_segredo").asBoolean()).isTrue();
+        assertThat(d.get("chats_autorizados").asInt()).isEqualTo(2);
+        assertThat(d.get("avisar_simulado").asBoolean()).isTrue();
+        assertThat(d.get("intervalo_min").asInt()).isEqualTo(15);
+        assertThat(d.get("ultimo_update_em").isNull()).isFalse();
+        assertThat(d.get("updates_recebidos").asLong()).isEqualTo(2);
+        assertThat(d.get("updates_repetidos").asLong()).isEqualTo(1);
+        assertThat(d.get("envios_ok").asLong()).isEqualTo(1);
+        assertThat(d.get("envios_falha").asLong()).isEqualTo(1);
+        assertThat(d.get("descartados_fila_cheia").asLong()).isZero();
+    }
+
+    @Test
     void textoQueNaoEComandoPedeAjuda() throws Exception {
         webhook(TelegramFalso.SEGREDO, mensagem(50, CHAT, "bom dia")).andExpect(status().isOk());
         webhook(TelegramFalso.SEGREDO, mensagem(51, CHAT, "/reconhecer 1")).andExpect(status().isOk());

@@ -152,6 +152,14 @@ Só acrescenta duas tabelas (nenhuma coluna ou restrição existente mudou):
 | `push_aparelho` | aparelho que aceitou notificação: usuário, token de push do Expo (único), plataforma (`android`, `ios`), criado em, último uso, ativo. O mesmo token com outro usuário passa para ele; `DeviceNotRegistered` do Expo desativa; no máximo `ps.push.max-aparelhos` ativos por usuário |
 | `push_envio` | decisão de envio de cada ocorrência: tipo (`alarme`, `os`, `instrumento`), alerta ou OS de origem, ponto, tipo de dado, resultado (`pendente`, `enviado`, `falhou`, `intervalo`, `sem_destinatario`), destinatários e quando. As restrições únicas por alerta e por OS garantem no máximo um push por ocorrência; o índice por ponto, tipo e data serve ao intervalo mínimo entre pushes do mesmo ponto e tipo |
 
+## O que mudou com a migração V12 (30/11/2026, chat do Telegram)
+
+Só acrescenta uma tabela (nenhuma coluna ou restrição existente mudou):
+
+| Objeto | Conteúdo |
+|---|---|
+| `chatbot_envio` | decisão de aviso do chat para cada ocorrência: tipo (`alarme`, `os`, `instrumento`), alerta ou OS de origem, ponto, tipo de dado, resultado (`pendente`, `enviado`, `falhou`, `intervalo`), quantos chats eram os destinatários e quando. Não guarda `chat_id`. As restrições únicas por alerta e por OS garantem no máximo um aviso por ocorrência; apagar o alerta ou a OS apaga o registro. É separada de `push_envio` para um canal não consumir o aviso do outro |
+
 ## Diagrama
 
 ```mermaid
@@ -412,6 +420,8 @@ erDiagram
 | `push_aparelho.plataforma` | `android`, `ios` |
 | `push_envio.tipo` | `alarme`, `os`, `instrumento` (exatamente um entre `alerta_id` e `ordem_servico_id`: o da OS quando o tipo é `os`) |
 | `push_envio.resultado` | `pendente`, `enviado`, `falhou`, `intervalo`, `sem_destinatario` |
+| `chatbot_envio.tipo` | `alarme`, `os`, `instrumento` (exatamente um entre `alerta_id` e `ordem_servico_id`: o da OS quando o tipo é `os`) |
+| `chatbot_envio.resultado` | `pendente`, `enviado`, `falhou`, `intervalo` |
 
 Outras restrições: `alerta` aponta exatamente um entre `ponto_medicao_id` e `canal_id`; medidas de
 vibração e rotação não negativas; `usuario.email` sempre em minúsculas; períodos (`encerrado_em`,
@@ -477,6 +487,7 @@ enlace; baseline versionado; severidade acumulada como tabela, não campo calcul
 | `trabalho_treino (maquina_id, simulado, id DESC)` e o único parcial dos em andamento | lista de trabalhos; um treino por vez |
 | `push_aparelho (token)` — único; `push_aparelho (usuario_id) WHERE ativo` | um registro por aparelho; destinatários do push |
 | `push_envio (tipo, alerta_id)` e `push_envio (ordem_servico_id)` — únicos; `push_envio (ponto_medicao_id, tipo, simulado, criado_em DESC)` | um push por ocorrência; intervalo mínimo por ponto e tipo |
+| `chatbot_envio (tipo, alerta_id)` e `chatbot_envio (ordem_servico_id)` — únicos; `chatbot_envio (ponto_medicao_id, tipo, simulado, criado_em DESC)` | um aviso do chat por ocorrência; intervalo mínimo por ponto e tipo |
 
 ## Dados iniciais
 

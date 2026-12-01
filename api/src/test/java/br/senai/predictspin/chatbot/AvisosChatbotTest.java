@@ -12,8 +12,13 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
+import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.senai.predictspin.alarme.Nivel;
@@ -101,6 +106,17 @@ class AvisosChatbotTest {
 
     private static void aguardar(AvisosChatbot a) throws InterruptedException {
         assertThat(a.aguardarOcioso(Duration.ofSeconds(5))).isTrue();
+    }
+
+    /** O nome da variável de ambiente que docs/chatbot.md manda usar. */
+    @Test
+    void avisarSimuladoDesligaPorVariavelDeAmbiente() {
+        var ambiente = new SystemEnvironmentPropertySource(
+                StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
+                Map.of("PS_CHATBOT_AVISARSIMULADO", "false"));
+        PropriedadesChatbot p = new Binder(ConfigurationPropertySources.from(ambiente))
+                .bindOrCreate("ps.chatbot", PropriedadesChatbot.class);
+        assertThat(p.avisarSimulado()).isFalse();
     }
 
     @Test

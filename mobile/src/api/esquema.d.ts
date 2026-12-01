@@ -149,6 +149,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chatbot/diagnostico": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Situação do chat do Telegram desde que a API iniciou (só ADMIN)
+         * @description Não devolve o token, o segredo nem nenhum chat_id.
+         */
+        get: operations["diagnosticoChatbot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chatbot/telegram": {
         parameters: {
             query?: never;
@@ -1538,6 +1558,66 @@ export interface components {
              * @enum {string}
              */
             nivel: "PARADA" | "NORMAL" | "ATENCAO" | "ALARME";
+        };
+        ChatbotDiagnosticoResposta: {
+            /** @description Habilitado e com o token do bot: o módulo está de pé */
+            ativo: boolean;
+            /** @description ps.chatbot.avisar-simulado */
+            avisar_simulado: boolean;
+            /**
+             * Format: int64
+             * @description Avisos não enviados porque o mesmo ponto e tipo teve aviso há menos de intervalo_min
+             */
+            avisos_segurados_pelo_intervalo: number;
+            /**
+             * Format: int32
+             * @description Quantos chat_id há em CHATBOT_CHATS
+             */
+            chats_autorizados: number;
+            /**
+             * Format: int64
+             * @description Itens descartados porque uma fila do chat estava cheia
+             */
+            descartados_fila_cheia: number;
+            /**
+             * Format: date-time
+             * @description Início da contagem (subida da API)
+             */
+            desde: string;
+            /**
+             * Format: int64
+             * @description Mensagens recusadas ou que não chegaram ao Telegram
+             */
+            envios_falha: number;
+            /**
+             * Format: int64
+             * @description Mensagens que o Telegram aceitou (respostas e avisos)
+             */
+            envios_ok: number;
+            /** @description ps.chatbot.habilitado */
+            habilitado: boolean;
+            /**
+             * Format: int32
+             * @description ps.chatbot.intervalo-min
+             */
+            intervalo_min: number;
+            /**
+             * Format: date-time
+             * @description Quando chegou a última atualização aceita pelo webhook
+             */
+            ultimo_update_em: string | null;
+            /**
+             * Format: int64
+             * @description Atualizações aceitas, sem contar as repetidas
+             */
+            updates_recebidos: number;
+            /**
+             * Format: int64
+             * @description Atualizações ignoradas por update_id repetido
+             */
+            updates_repetidos: number;
+            /** @description TELEGRAM_WEBHOOK_SEGREDO definido; sem ele o webhook recusa tudo */
+            webhook_com_segredo: boolean;
         };
         ClasseForaDoModelo: {
             classe: string;
@@ -3837,6 +3917,44 @@ export interface operations {
             };
             /** @description Muitas tentativas com falha */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+        };
+    };
+    diagnosticoChatbot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatbotDiagnosticoResposta"];
+                };
+            };
+            /** @description Autenticação ausente ou inválida */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+            /** @description Sem permissão para esta operação */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -57,5 +57,12 @@ class ChatbotDesligadoIntegracaoTest extends IntegracaoBase {
         assertThat(chatbot.recebidos()).isZero();
         enviarSimulado(Instant.now()).andExpect(status().isCreated());
         mvc.perform(comToken(get("/api/v1/maquinas"), tokenAdmin())).andExpect(status().isOk());
+        var d = corpo(mvc.perform(comToken(get("/api/v1/chatbot/diagnostico"), tokenAdmin()))
+                .andExpect(status().isOk()));
+        assertThat(d.get("habilitado").asBoolean()).isTrue();
+        assertThat(d.get("ativo").asBoolean()).isFalse();
+        assertThat(d.get("chats_autorizados").asInt()).isEqualTo(1);
+        assertThat(d.get("ultimo_update_em").isNull()).isTrue();
+        assertThat(d.get("envios_ok").asLong() + d.get("envios_falha").asLong()).isZero();
     }
 }

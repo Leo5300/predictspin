@@ -693,6 +693,95 @@
           "nivel"
         ]
       },
+      "ChatbotDiagnosticoResposta": {
+        "properties": {
+          "ativo": {
+            "description": "Habilitado e com o token do bot: o módulo está de pé",
+            "type": "boolean"
+          },
+          "avisar_simulado": {
+            "description": "ps.chatbot.avisar-simulado",
+            "type": "boolean"
+          },
+          "avisos_segurados_pelo_intervalo": {
+            "description": "Avisos não enviados porque o mesmo ponto e tipo teve aviso há menos de intervalo_min",
+            "format": "int64",
+            "type": "integer"
+          },
+          "chats_autorizados": {
+            "description": "Quantos chat_id há em CHATBOT_CHATS",
+            "format": "int32",
+            "type": "integer"
+          },
+          "descartados_fila_cheia": {
+            "description": "Itens descartados porque uma fila do chat estava cheia",
+            "format": "int64",
+            "type": "integer"
+          },
+          "desde": {
+            "description": "Início da contagem (subida da API)",
+            "format": "date-time",
+            "type": "string"
+          },
+          "envios_falha": {
+            "description": "Mensagens recusadas ou que não chegaram ao Telegram",
+            "format": "int64",
+            "type": "integer"
+          },
+          "envios_ok": {
+            "description": "Mensagens que o Telegram aceitou (respostas e avisos)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "habilitado": {
+            "description": "ps.chatbot.habilitado",
+            "type": "boolean"
+          },
+          "intervalo_min": {
+            "description": "ps.chatbot.intervalo-min",
+            "format": "int32",
+            "type": "integer"
+          },
+          "ultimo_update_em": {
+            "description": "Quando chegou a última atualização aceita pelo webhook",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updates_recebidos": {
+            "description": "Atualizações aceitas, sem contar as repetidas",
+            "format": "int64",
+            "type": "integer"
+          },
+          "updates_repetidos": {
+            "description": "Atualizações ignoradas por update_id repetido",
+            "format": "int64",
+            "type": "integer"
+          },
+          "webhook_com_segredo": {
+            "description": "TELEGRAM_WEBHOOK_SEGREDO definido; sem ele o webhook recusa tudo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ativo",
+          "avisar_simulado",
+          "avisos_segurados_pelo_intervalo",
+          "chats_autorizados",
+          "descartados_fila_cheia",
+          "desde",
+          "envios_falha",
+          "envios_ok",
+          "habilitado",
+          "intervalo_min",
+          "ultimo_update_em",
+          "updates_recebidos",
+          "updates_repetidos",
+          "webhook_com_segredo"
+        ]
+      },
       "ClasseForaDoModelo": {
         "properties": {
           "classe": {
@@ -6246,6 +6335,48 @@
         "summary": "Entra com e-mail e senha e recebe um JWT",
         "tags": [
           "Autenticação"
+        ]
+      }
+    },
+    "/api/v1/chatbot/diagnostico": {
+      "get": {
+        "description": "Não devolve o token, o segredo nem nenhum chat_id.",
+        "operationId": "diagnosticoChatbot",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatbotDiagnosticoResposta"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Autenticação ausente ou inválida"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Sem permissão para esta operação"
+          }
+        },
+        "summary": "Situação do chat do Telegram desde que a API iniciou (só ADMIN)",
+        "tags": [
+          "Chatbot"
         ]
       }
     },

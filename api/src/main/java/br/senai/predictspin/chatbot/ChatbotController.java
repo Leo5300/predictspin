@@ -1,11 +1,13 @@
 package br.senai.predictspin.chatbot;
 
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.senai.predictspin.chatbot.dto.AtualizacaoTelegramRequisicao;
+import br.senai.predictspin.chatbot.dto.ChatbotDiagnosticoResposta;
 import br.senai.predictspin.config.OpenApiConfig;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -33,5 +35,13 @@ public class ChatbotController {
     @ApiResponse(responseCode = "401", description = "Segredo ausente ou errado, ou módulo desligado")
     public void receberAtualizacao(@RequestBody AtualizacaoTelegramRequisicao atualizacao) {
         chatbot.receber(atualizacao);
+    }
+
+    @GetMapping("/diagnostico")
+    @Operation(operationId = "diagnosticoChatbot",
+            summary = "Situação do chat do Telegram desde que a API iniciou (só ADMIN)",
+            description = "Não devolve o token, o segredo nem nenhum chat_id.")
+    public ChatbotDiagnosticoResposta diagnosticoChatbot() {
+        return chatbot.diagnostico();
     }
 }

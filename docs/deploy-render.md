@@ -116,6 +116,10 @@ site). Detalhes em [`painel.md`](painel.md#publicação).
 | `ADMIN_NOME` | `render.yaml` | `Administrador` |
 | `PUSH_HABILITADO` | `render.yaml` | `false`; troque para `true` quando o APK com push estiver instalado ([`app-push.md`](app-push.md)) |
 | `EXPO_ACCESS_TOKEN` | você, opcional | só se a "segurança de push" estiver ligada no painel do Expo; segredo |
+| `PS_CHATBOT_HABILITADO` | você, opcional | `true` liga o chat do Telegram; vazia, desligado ([`chatbot.md`](chatbot.md)) |
+| `TELEGRAM_BOT_TOKEN` | você, opcional | token do bot; segredo |
+| `TELEGRAM_WEBHOOK_SEGREDO` | você, opcional | o mesmo `secret_token` do `setWebhook`; segredo |
+| `CHATBOT_CHATS` | você, opcional | `chat_id` autorizados, separados por vírgula |
 | `JWT_SECRET` | você | segredo do token, no mínimo 32 caracteres |
 | `ADMIN_EMAIL` | você | e-mail do primeiro administrador |
 | `ADMIN_SENHA` | você | senha do primeiro administrador, no mínimo 8 caracteres |

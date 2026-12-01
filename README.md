@@ -66,16 +66,17 @@ Detalhes de cada camada, fluxo de ingestão e decisões estruturais estão em
 
 ## Status atual
 
-Situação em 30/11/2026.
+Situação em 01/12/2026.
 
 | Parte | Situação |
 |---|---|
-| API (`api/`) | Login e papéis, máquinas, ingestão de telemetria, modo rápido, consultas e eventos ao vivo (SSE), ensaios rotulados com receita e eventos marcados, cobertura e exportação CSV, referência aprendida, alarmes ISA-18.2, ordens de serviço, modelos de segunda opinião, push do app e a demonstração simulada (desligada por padrão). 435 testes automatizados (30/11/2026). |
-| Banco | PostgreSQL 16 com o modelo criado pelo Flyway, `V1` a `V11`: modelo inicial e carga (`V1`, `V2`), três sensores (`V3`), plano de coleta (`V4`), catálogos, receita e eventos (`V5`), rastreabilidade e velocidade (`V6`), referência, alarme e OS (`V7`, `V8`), modelos (`V9`), aparelhos de push (`V10`) e janelas da demonstração (`V11`). |
+| API (`api/`) | Login e papéis, máquinas, ingestão de telemetria, modo rápido, consultas e eventos ao vivo (SSE), ensaios rotulados com receita e eventos marcados, cobertura e exportação CSV, referência aprendida, alarmes ISA-18.2, ordens de serviço, modelos de segunda opinião, push do app, chat do Telegram e a demonstração simulada (os três últimos desligados por padrão). 484 testes automatizados (01/12/2026). |
+| Banco | PostgreSQL 16 com o modelo criado pelo Flyway, `V1` a `V12`: modelo inicial e carga (`V1`, `V2`), três sensores (`V3`), plano de coleta (`V4`), catálogos, receita e eventos (`V5`), rastreabilidade e velocidade (`V6`), referência, alarme e OS (`V7`, `V8`), modelos (`V9`), aparelhos de push (`V10`), janelas da demonstração (`V11`) e avisos do chat (`V12`). |
 | Alarme e ordem de serviço | Regra de z contra a referência aprendida, atraso e histerese, alertas ISA-18.2 e OS com retorno do técnico ([`docs/alarmes.md`](docs/alarmes.md)); avaliação numa fila por máquina, fora da resposta da ingestão. Os limites são proposta, a confirmar com o torno. |
 | IA: segunda opinião | Isolation Forest (anomalia) e Random Forest (classe provável) treinados em Python (`analise/treino`, linha de comando ou serviço em Docker) e executados na API com ONNX Runtime; ativação só por ADMIN; tendência e fusão com canais lentos prontas e **desabilitadas por configuração** ([`docs/ia.md`](docs/ia.md)). **Só provado com dado simulado.** |
 | Painel web (`painel/`) | Visão geral, máquina, ponto, coleta, replay, diagnóstico, alarmes, ordens de serviço, modelos e a barra de demonstração ([`docs/painel.md`](docs/painel.md), [`docs/demo.md`](docs/demo.md)). Descrito no `render.yaml`; a publicação não foi conferida nesta atualização. |
 | Aplicativo (`mobile/`) | **Partes A e B no código:** entrada com sessão e biometria, máquina com tendência por ponto, alarmes ao vivo, ordens de serviço, coleta, modelos (ADMIN), conta e push ([`docs/app.md`](docs/app.md)). Em 23/11/2026 abriu num iPhone pelo Expo Go, o login no Render funcionou e a tela atualizou ao vivo; o roteiro por passo ([`docs/app-teste-celular.md`](docs/app-teste-celular.md)) **não foi feito**, não há registro de teste em Android e **nenhum push real foi enviado**. |
+| Chat do Telegram | Consulta (`/estado`, `/alarmes`, `/os`) e aviso de alarme, OS e sensor, dentro da API ([`docs/chatbot.md`](docs/chatbot.md)). Testado com servidor falso; **nunca ligado ao Telegram de verdade nem ao Render**; desligado por padrão. |
 | Firmware (`firmware/`) | 3 ADXL345 e FC-51: aquisição no núcleo 1, características em fluxo, envio HTTPS com fila, modo rápido, calibração e velocidade RMS. Compila e passa nos testes nativos (17/11/2026); **não testado em hardware** ([`docs/teste-bancada-firmware.md`](docs/teste-bancada-firmware.md)). |
 | Análise (`analise/`) | Captura da serial, espectro, simulador de telemetria, treino dos modelos e contas de bancada. |
 | Integração contínua | [`.github/workflows/ci.yml`](.github/workflows/ci.yml): API, `analise/`, painel e app. Em 27/11 o job do app falhou no `expo-doctor` por pacotes atrás da SDK. Os pacotes foram atualizados em 30/11 (`expo-doctor` 20/20 no notebook); a CI só roda de novo depois do envio. Firmware e testes de ponta a ponta do painel não estão na CI. |
@@ -210,6 +211,7 @@ Nenhum segredo fica no repositório. Tudo vem de variáveis de ambiente, listada
 | `EXPO_ACCESS_TOKEN` | não | | só com a segurança de push ligada no Expo |
 | `TREINO_URL`, `TREINO_CHAVE` | não | | serviço de treino dos modelos e a chave compartilhada ([`docs/ia.md`](docs/ia.md)) |
 | `PS_DEMO_HABILITADO` | não | `false` | demonstração com dado simulado ([`docs/demo.md`](docs/demo.md)) |
+| `PS_CHATBOT_HABILITADO`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SEGREDO`, `CHATBOT_CHATS` | não | desligado | chat do Telegram ([`docs/chatbot.md`](docs/chatbot.md)) |
 
 A carga inicial só cria o que ainda não existe: mudar `ADMIN_SENHA` ou as chaves de dispositivo
 depois da primeira subida não altera o que já está no banco.
@@ -280,6 +282,8 @@ A descrição completa, com exemplos, está no Swagger (`/swagger-ui`). O docume
 | `PUT /push/aparelhos`, `POST /push/aparelhos/remover` | autenticado | registra e remove o celular que recebe push |
 | `GET /push/diagnostico` | ADMIN | contadores do push |
 | `GET /demo/estado`, `POST /demo/cenario`, `POST /demo/zerar` | ADMIN | demonstração com dado simulado; 404 com ela desligada |
+| `POST /chatbot/telegram` | Telegram (`X-Telegram-Bot-Api-Secret-Token`) | webhook do chat |
+| `GET /chatbot/diagnostico` | ADMIN | situação do chat, sem token nem `chat_id` |
 | `GET /actuator/health` | público | situação da API |
 | `GET /swagger-ui`, `GET /v3/api-docs` | público | documentação |
 
@@ -299,10 +303,11 @@ cd api
 .\mvnw.cmd -B verify
 ```
 
-Resultado em 30/11/2026 (Java 21, notebook com Windows 11): **435 testes, nenhuma falha**. Cobertura medida pelo
-JaCoCo (`target/site/jacoco/jacoco.csv`): **96,67 % das linhas** no projeto inteiro e **98,44 %** nas classes
-de regra (`*Service`). O build falha se a cobertura das classes de regra ficar abaixo de 70 %. O relatório fica em
-`api/target/site/jacoco/index.html`.
+Resultado em 01/12/2026 (Java 21, notebook com Windows 11, `.\mvnw.cmd -B clean verify`): **484 testes, nenhuma
+falha**. Cobertura medida pelo JaCoCo (`target/site/jacoco/jacoco.csv`): **96,86 % das linhas** no projeto inteiro e
+**98,44 %** nas classes de regra (`*Service`). O build falha se a cobertura das classes de regra ficar abaixo de
+70 %. O relatório fica em `api/target/site/jacoco/index.html`. Para contar testes, use `clean`: sem ele, classes
+antigas que sobraram em `target/` podem entrar na soma.
 
 **Aplicativo.** Jest com a meta de 85 % de linhas em `src/dominio` e `src/api`; a fumaça precisa do compose e do
 simulador no ar.
@@ -451,6 +456,7 @@ Etapas do protocolo de ensaios, como o simulador as representa:
 | [`docs/app-teste-celular.md`](docs/app-teste-celular.md) | roteiro de teste do app no celular (faça / esperado / se não acontecer) |
 | [`docs/app-push.md`](docs/app-push.md) | push de alarme no Android: passos manuais e diagnóstico |
 | [`docs/demo.md`](docs/demo.md) | demonstração ao vivo com dado simulado |
+| [`docs/chatbot.md`](docs/chatbot.md) | chat do Telegram: comandos, avisos, como ligar e desligar |
 | [`docs/der.md`](docs/der.md) | modelo de dados |
 | [`docs/payload.md`](docs/payload.md) | contrato de `POST /api/v1/telemetria` e modo rápido |
 | [`docs/firmware.md`](docs/firmware.md) | firmware: pinos, núcleos, filtragem, fila, protocolo serial, limites |

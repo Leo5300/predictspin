@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import br.senai.predictspin.chatbot.dto.AtualizacaoTelegramRequisicao;
+import br.senai.predictspin.chatbot.dto.ChatbotDiagnosticoResposta;
 import jakarta.annotation.PreDestroy;
 
 /**
@@ -34,7 +35,9 @@ public class ChatbotService {
     private final PropriedadesChatbot prop;
     private final ComandosChatbot comandos;
     private final ClienteTelegram telegram;
+    private final AvisosChatbot avisos;
     private final Clock relogio;
+    private final Instant desde;
     private final Set<Long> chats;
     private final FilaChatbot fila;
     private final Set<Long> vistos = new LinkedHashSet<>();
@@ -42,11 +45,14 @@ public class ChatbotService {
     private final AtomicLong repetidos = new AtomicLong();
     private volatile Instant ultimoUpdateEm;
 
-    ChatbotService(PropriedadesChatbot prop, ComandosChatbot comandos, ClienteTelegram telegram, Clock relogio) {
+    ChatbotService(PropriedadesChatbot prop, ComandosChatbot comandos, ClienteTelegram telegram,
+                   AvisosChatbot avisos, Clock relogio) {
         this.prop = prop;
         this.comandos = comandos;
         this.telegram = telegram;
+        this.avisos = avisos;
         this.relogio = relogio;
+        this.desde = relogio.instant();
         this.chats = prop.chatsAutorizados();
         this.fila = new FilaChatbot("chatbot-comandos", prop.filaMax());
         if (prop.ativo()) {
@@ -113,6 +119,14 @@ public class ChatbotService {
         telegram.enviar(chatId, resposta);
     }
 
+    /** Contadores desde a subida da API; nada aqui identifica o bot nem quem fala com ele. */
+    public ChatbotDiagnosticoResposta diagnostico() {
+        return new ChatbotDiagnosticoResposta(prop.habilitado(), prop.ativo(), prop.temSegredo(), chats.size(),
+                prop.avisarSimulado(), prop.intervaloMin(), desde, ultimoUpdateEm, recebidos.get(), repetidos.get(),
+                telegram.enviados(), telegram.falhos(), avisos.segurados(),
+                fila.descartados() + avisos.descartados());
+    }
+
     Instant ultimoUpdateEm() {
         return ultimoUpdateEm;
     }
@@ -123,10 +137,6 @@ public class ChatbotService {
 
     long repetidos() {
         return repetidos.get();
-    }
-
-    long descartados() {
-        return fila.descartados();
     }
 
     boolean aguardarOcioso(Duration limite) throws InterruptedException {

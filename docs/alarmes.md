@@ -326,6 +326,13 @@ ocorrência não reenvia; ATENÇÃO, normalização e reconhecimento não enviam
 segurada e volta a avisar depois dele; OS e instrumento vão só para ADMIN e TECNICO; `DeviceNotRegistered`
 desativa; serviço fora do ar não muda a avaliação. Nenhum teste chama o serviço real.
 
+## Aviso no chat do Telegram
+
+Os chats autorizados recebem aviso nos mesmos três casos do push e com as mesmas exceções: o critério está num só
+lugar (`alerta/CriterioDeAviso`). Um aviso por ocorrência e no máximo um por ponto e tipo a cada
+`ps.chatbot.intervalo-min` (15 min), registrado em `chatbot_envio`, à parte do push. Desligado por padrão
+([`chatbot.md`](chatbot.md)).
+
 ## Perfil de tempos curtos (só para teste)
 
 `application-tempos-curtos.yml` encurta atraso, saída, instrumento e OS para o Playwright do fluxo de
