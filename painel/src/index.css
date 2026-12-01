@@ -115,6 +115,20 @@
   --text-72: 4.5rem;
   --text-72--line-height: 1;
 
+  /* Ocorrências (alarmes e OS): quatro níveis, e nada de informação de decisão abaixo de 14 px.
+     ocorrencia = título (máquina e ponto no topo do detalhe e do aviso);
+     chave      = dado-chave: estado, máquina e ponto na linha, há quanto tempo, número da OS;
+     comum      = texto comum e botões;
+     detalhe    = detalhe técnico, sempre no tom de apoio */
+  --text-ocorrencia: 1.5rem;
+  --text-ocorrencia--line-height: 1.875rem;
+  --text-chave: 1rem;
+  --text-chave--line-height: 1.5rem;
+  --text-comum: 0.875rem;
+  --text-comum--line-height: 1.25rem;
+  --text-detalhe: 0.8125rem;
+  --text-detalhe--line-height: 1.125rem;
+
   /* cantos retos ou raio de 2 px */
   --radius-0: 0;
   --radius-2: 2px;

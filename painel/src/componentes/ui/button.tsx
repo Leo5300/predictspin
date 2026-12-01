@@ -38,6 +38,8 @@ const buttonVariants = cva(
         icon: 'w-8 px-0 pointer-coarse:w-11 max-md:w-11',
         // controles da coleta no celular: 56 px em qualquer tela (item 17 da direção)
         toque: 'min-h-14 px-4 text-15 pointer-coarse:min-h-14 max-md:min-h-14',
+        // ações das ocorrências (alarmes e OS): 40 px e texto de 14 px
+        acao: 'min-h-10 px-4 text-comum font-semibold pointer-coarse:min-h-11 max-md:min-h-11',
       },
     },
     defaultVariants: {

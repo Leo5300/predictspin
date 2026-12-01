@@ -5,9 +5,11 @@ import { useState } from 'react'
 
 import type { Alarme, EstadoAlarme, OrdemServico, RetornoTecnico } from '@/api/adaptadores/alarmes'
 import { consultaLimites } from '@/api/adaptadores/referencia'
+import { SeloDeEstado } from '@/componentes/alarmes/SeloDeEstado'
 import { SegurarParaConfirmar } from '@/componentes/instrumento/SegurarParaConfirmar'
 import { Button } from '@/componentes/ui/button'
 import { Explica } from '@/componentes/ui/explica'
+import { MenuMais, type ItemDoMenu } from '@/componentes/ui/menu-mais'
 import { formatarDataHora, formatarMinutos, formatarNumero } from '@/dominio/formato'
 import {
   CONDICOES_ENCONTRADAS,
@@ -15,6 +17,7 @@ import {
   ROTULO_MEDIDA,
   type CondicaoEncontrada,
 } from '@/dominio/modelos'
+import { seloDaOs, seloDoAlarme } from '@/dominio/ocorrencia'
 import { cn } from '@/lib/utils'
 
 const ROTULO_ESTADO: Record<EstadoAlarme, string> = {
@@ -23,55 +26,6 @@ const ROTULO_ESTADO: Record<EstadoAlarme, string> = {
   normalizado_nao_reconhecido: 'voltou ao normal sem reconhecimento',
   encerrado: 'encerrado',
   suprimido: 'suprimido',
-}
-
-/**
- * Ícone do alarme: losango (alarme) ou triângulo (atenção), preenchido na cor do nível. Ativo não
- * reconhecido: só o ícone pisca devagar; com movimento reduzido, um anel parado em volta ocupa o lugar
- * do piscar. Normalizado sem reconhecimento: vazado. Encerrado: vazado e cinza. Suprimido: cinza riscado.
- */
-export function IconeDoAlarme({ alarme }: { alarme: Alarme }) {
-  const { estado, nivel } = alarme
-  // cor só no que está em desvio: voltou ao normal, encerrado ou suprimido ficam em cinza
-  const apagado =
-    estado === 'suprimido' || estado === 'encerrado' || estado === 'normalizado_nao_reconhecido'
-  const cor = apagado
-    ? 'var(--texto-fraco)'
-    : nivel === 'alarme'
-      ? 'var(--estado-alarme)'
-      : 'var(--estado-atencao)'
-  const vazado = estado === 'normalizado_nao_reconhecido' || estado === 'encerrado'
-  const forma = nivel === 'alarme' ? 'M8 1 15 8 8 15 1 8Z' : 'M8 1.5 15 14.5H1Z'
-  const pisca = estado === 'ativo_nao_reconhecido'
-  return (
-    <span className="relative inline-flex size-6 shrink-0 items-center justify-center">
-      {pisca ? (
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 hidden rounded-full border-2 motion-reduce:block"
-          style={{ borderColor: cor }}
-        />
-      ) : null}
-      <svg
-        viewBox="0 0 16 16"
-        aria-hidden="true"
-        className={cn('size-4', pisca && 'motion-safe:animate-[piscar-lento_2s_linear_infinite]')}
-      >
-        {/* contorno: no tema claro o âmbar de preenchimento some contra o fundo; o contorno no tom de texto
-            mantém a forma acima de 3:1 nos dois temas */}
-        <path
-          d={forma}
-          fill={vazado ? 'none' : cor}
-          stroke={apagado || nivel === 'alarme' ? cor : 'var(--estado-atencao-texto)'}
-          strokeWidth={vazado ? 2 : 1.5}
-          strokeLinejoin="round"
-        />
-        {estado === 'suprimido' ? (
-          <path d="M2 14 14 2" stroke="var(--texto)" strokeWidth={1.5} />
-        ) : null}
-      </svg>
-    </span>
-  )
 }
 
 /**
@@ -154,36 +108,27 @@ export function LinhaAlarme({
 }: { alarme: Alarme } & AcoesDoAlarme) {
   const [suprimindo, setSuprimindo] = useState(false)
   const instrumento = alarme.tipo === 'instrumento'
-  const nivel = instrumento ? 'INSTRUMENTO' : alarme.nivel === 'alarme' ? 'ALARME' : 'ATENÇÃO'
-  const apagado =
-    alarme.estado === 'suprimido' ||
-    alarme.estado === 'encerrado' ||
-    alarme.estado === 'normalizado_nao_reconhecido'
   const reconhecivel =
     alarme.estado === 'ativo_nao_reconhecido' || alarme.estado === 'normalizado_nao_reconhecido'
   const ativo = alarme.estado === 'ativo_nao_reconhecido' || alarme.estado === 'ativo_reconhecido'
+  const secundarias: ItemDoMenu[] = []
+  if (ativo && aoSuprimir && !suprimindo)
+    secundarias.push({ rotulo: 'Suprimir…', aoEscolher: () => setSuprimindo(true) })
+  if (alarme.estado === 'suprimido' && aoCancelarSupressao)
+    secundarias.push({
+      rotulo: 'Cancelar supressão',
+      aoEscolher: () => aoCancelarSupressao(alarme.id),
+    })
   return (
     <li
-      className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-b border-linha px-3 py-2 last:border-b-0 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
+      className="grid grid-cols-1 gap-x-3 gap-y-2 border-b border-linha px-3 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto]"
       data-estado={alarme.estado}
       data-nivel={alarme.nivel}
       data-testid="linha-alarme"
     >
-      <IconeDoAlarme alarme={alarme} />
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="flex flex-wrap items-baseline gap-x-2 text-15 text-texto">
-          <span
-            className={cn(
-              'text-12 font-semibold tracking-[0.08em]',
-              apagado
-                ? 'text-apoio'
-                : alarme.nivel === 'alarme' && !instrumento
-                  ? 'text-alarme-texto'
-                  : 'text-atencao-texto',
-            )}
-          >
-            {nivel}
-          </span>
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-chave text-texto">
+          <SeloDeEstado estado={seloDoAlarme(alarme)} />
           <Link
             to="/alarmes/$alertaId"
             params={{ alertaId: String(alarme.id) }}
@@ -204,47 +149,38 @@ export function LinhaAlarme({
               </>
             )}
           </span>
-          <span className="text-12 text-apoio">prioridade {alarme.prioridade}</span>
+          <span className="text-comum text-apoio">prioridade {alarme.prioridade}</span>
         </span>
-        <span className="text-13 text-apoio">
+        <span className="text-comum text-apoio">
           {ROTULO_ESTADO[alarme.estado]} · desde{' '}
           <span className="valor">{formatarDataHora(alarme.criado_em)}</span>
           {alarme.componente ? <> · {alarme.componente}</> : null}
           {alarme.durante_ensaio_de_condicao ? (
-            <span className="ml-1 border border-dashed border-linha-forte px-1 text-12 text-texto">
+            <span className="ml-1 border border-dashed border-linha-forte px-1 text-texto">
               durante ensaio de {alarme.condicao_ensaio?.replaceAll('_', ' ')}
             </span>
           ) : null}
         </span>
         {alarme.estado === 'suprimido' && alarme.suprimido_ate ? (
-          <span className="text-13 text-apoio">
+          <span className="text-comum text-apoio">
             suprimido até <span className="valor">{formatarDataHora(alarme.suprimido_ate)}</span>
             {alarme.motivo_supressao ? <>: {alarme.motivo_supressao}</> : null}
           </span>
         ) : null}
-        <p className="mt-1 bg-rebaixo px-2 py-1.5 text-15 text-texto">
+        <p className="mt-1 bg-rebaixo px-2 py-1.5 text-comum text-texto">
           <span className="rotulo mr-1">Ação recomendada</span>
           <Explica chave="acao_recomendada" className="mr-2" />
           {alarme.acao_recomendada}
         </p>
-        {alarme.explicacao ? <p className="text-13 text-apoio">{alarme.explicacao}</p> : null}
+        {alarme.explicacao ? <p className="text-detalhe text-apoio">{alarme.explicacao}</p> : null}
       </div>
-      <div className="col-span-2 flex flex-wrap items-start gap-2 sm:col-span-1">
+      <div className="flex flex-wrap items-start gap-2">
         {reconhecivel && aoReconhecer ? (
-          <SegurarParaConfirmar aoConfirmar={() => aoReconhecer(alarme.id)}>
+          <SegurarParaConfirmar variante="principal" aoConfirmar={() => aoReconhecer(alarme.id)}>
             Segure para reconhecer
           </SegurarParaConfirmar>
         ) : null}
-        {ativo && aoSuprimir && !suprimindo ? (
-          <Button size="sm" variant="outline" onClick={() => setSuprimindo(true)}>
-            Suprimir…
-          </Button>
-        ) : null}
-        {alarme.estado === 'suprimido' && aoCancelarSupressao ? (
-          <Button size="sm" variant="outline" onClick={() => aoCancelarSupressao(alarme.id)}>
-            Cancelar supressão
-          </Button>
-        ) : null}
+        <MenuMais itens={secundarias} descricao={`do alarme ${alarme.id}`} />
       </div>
       {suprimindo && aoSuprimir ? (
         <FormularioDeSupressao
@@ -257,13 +193,6 @@ export function LinhaAlarme({
       ) : null}
     </li>
   )
-}
-
-const ROTULO_STATUS: Record<OrdemServico['status'], string> = {
-  aberta: 'aberta',
-  em_andamento: 'em andamento',
-  concluida: 'concluída',
-  cancelada: 'cancelada',
 }
 
 const ROTULO_MOTIVO: Record<string, string> = {
@@ -375,11 +304,12 @@ export function LinhaOrdemServico({
       data-status={ordem.status}
       data-testid="linha-os"
     >
-      <span className="flex flex-wrap items-baseline gap-x-3 text-13 text-apoio">
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-comum text-apoio">
+        <SeloDeEstado estado={seloDaOs(ordem)} />
         <Link
           to="/ordens/$osId"
           params={{ osId: String(ordem.id) }}
-          className="valor text-15 font-semibold text-texto underline underline-offset-4"
+          className="valor text-chave font-semibold text-texto underline underline-offset-4"
         >
           {ordem.numero}
         </Link>
@@ -387,9 +317,6 @@ export function LinhaOrdemServico({
         <span>
           ponto <span className="valor text-texto">{ordem.ponto}</span>
           {ordem.componente ? <> · {ordem.componente}</> : null}
-        </span>
-        <span className="border border-linha-forte px-1 text-12 tracking-[0.06em] text-texto uppercase">
-          {ROTULO_STATUS[ordem.status]}
         </span>
         <span>
           aberta em <span className="valor">{formatarDataHora(ordem.aberta_em)}</span> por{' '}
@@ -401,18 +328,18 @@ export function LinhaOrdemServico({
           <Explica chave="severidade" />
         </span>
       </span>
-      <p className="border-t border-linha-forte py-1.5 text-15 font-semibold text-texto">
+      <p className="border-t border-linha-forte py-1.5 text-chave font-semibold text-texto">
         <span className="mb-0.5 flex items-center gap-1">
           <span className="rotulo">Ação recomendada</span>
           <Explica chave="acao_recomendada" />
         </span>
         {ordem.acao_recomendada}
       </p>
-      {ordem.explicacao ? <p className="text-13 text-apoio">{ordem.explicacao}</p> : null}
+      {ordem.explicacao ? <p className="text-detalhe text-apoio">{ordem.explicacao}</p> : null}
       {ordem.responsavel ? (
-        <span className="text-13 text-apoio">responsável: {ordem.responsavel}</span>
+        <span className="text-comum text-apoio">responsável: {ordem.responsavel}</span>
       ) : null}
-      <span className="flex flex-wrap items-center gap-1.5 text-13 text-texto">
+      <span className="flex flex-wrap items-center gap-1.5 text-comum text-texto">
         <span className="rotulo">Retorno do técnico</span>
         {ordem.retorno_tecnico === 'confirmada' ? (
           <>
@@ -438,12 +365,17 @@ export function LinhaOrdemServico({
       {emAberto && (aoAssumir || aoConcluir) && !concluindo ? (
         <span className="flex flex-wrap gap-2">
           {ordem.status === 'aberta' && aoAssumir ? (
-            <Button size="sm" variant="outline" onClick={() => aoAssumir(ordem.id)}>
+            <Button size="acao" variant="default" onClick={() => aoAssumir(ordem.id)}>
               Assumir OS
             </Button>
           ) : null}
           {aoConcluir ? (
-            <Button size="sm" variant="outline" onClick={() => setConcluindo(true)}>
+            // uma ação primária por item: com a OS por assumir, concluir é a secundária
+            <Button
+              size="acao"
+              variant={ordem.status === 'aberta' && aoAssumir ? 'outline' : 'default'}
+              onClick={() => setConcluindo(true)}
+            >
               Concluir OS…
             </Button>
           ) : null}

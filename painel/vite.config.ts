@@ -121,6 +121,7 @@ export default defineConfig({
           'react/jsx-dev-runtime',
           '@base-ui/react/button',
           '@base-ui/react/input',
+          '@base-ui/react/menu',
           '@base-ui/react/toggle',
           '@base-ui/react/toggle-group',
           '@base-ui/react/tooltip',

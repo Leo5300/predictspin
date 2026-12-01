@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
 import { consultaAlarme } from '@/api/adaptadores/alarmes'
-import { IconeDoAlarme } from '@/componentes/alarmes/LinhasDeAlarme'
+import { SeloDeEstado } from '@/componentes/alarmes/SeloDeEstado'
 import { BlocoSegundaOpiniao } from '@/componentes/alarmes/SegundaOpiniao'
 import { EstadoCarregando, EstadoErro } from '@/componentes/instrumento/Estados'
 import { Modulo, Painel } from '@/componentes/instrumento/Modulo'
@@ -11,6 +11,7 @@ import { SeloSim } from '@/componentes/instrumento/SeloSim'
 import { Explica } from '@/componentes/ui/explica'
 import { formatarDataHora, formatarNumero } from '@/dominio/formato'
 import { ROTULO_MEDIDA } from '@/dominio/modelos'
+import { seloDoAlarme } from '@/dominio/ocorrencia'
 import { useAlarmesAoVivo } from '@/hooks/useAlarmesAoVivo'
 
 const ROTULO_NIVEL: Record<string, string> = {
@@ -62,27 +63,15 @@ export function TelaDetalheAlerta({ id }: { id: number }) {
       </header>
       <Painel className="lg:grid-cols-2">
         <Modulo rotulo="Situação" explica="atencao_alarme">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-13">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-comum">
             <dt className="text-apoio">Estado</dt>
             <dd>{ROTULO_ESTADO[a.estado] ?? a.estado}</dd>
             <dt className="text-apoio">Nível agora / pior</dt>
-            <dd className="flex items-center gap-2">
-              <IconeDoAlarme alarme={a} />
-              <span
-                className={
-                  a.estado === 'encerrado' ||
-                  a.estado === 'normalizado_nao_reconhecido' ||
-                  a.estado === 'suprimido'
-                    ? 'text-apoio'
-                    : a.nivel === 'alarme' && a.tipo === 'maquina'
-                      ? 'font-semibold text-alarme-texto'
-                      : 'font-semibold text-atencao-texto'
-                }
-              >
-                {(ROTULO_NIVEL[a.nivel] ?? a.nivel).toUpperCase()}
-              </span>
+            <dd className="flex flex-wrap items-center gap-2">
+              <SeloDeEstado estado={seloDoAlarme(a)} />
               <span>
-                / pior {ROTULO_NIVEL[a.pior_nivel] ?? a.pior_nivel} · prioridade {a.prioridade}
+                nível {ROTULO_NIVEL[a.nivel] ?? a.nivel} / pior{' '}
+                {ROTULO_NIVEL[a.pior_nivel] ?? a.pior_nivel} · prioridade {a.prioridade}
               </span>
             </dd>
             <dt className="text-apoio">Tipo</dt>
@@ -108,13 +97,13 @@ export function TelaDetalheAlerta({ id }: { id: number }) {
                 : 'uso, fora de ensaio'}
             </dd>
           </dl>
-          <p className="mt-3 border-t border-linha-forte pt-2 text-15 font-semibold">
+          <p className="mt-3 border-t border-linha-forte pt-2 text-chave font-semibold">
             <span className="rotulo mb-0.5 flex items-center gap-1">
               Ação recomendada <Explica chave="acao_recomendada" />
             </span>
             {a.acao_recomendada}
           </p>
-          {a.explicacao ? <p className="mt-1 text-13 text-apoio">{a.explicacao}</p> : null}
+          {a.explicacao ? <p className="mt-1 text-detalhe text-apoio">{a.explicacao}</p> : null}
           <p className="mt-2 flex flex-wrap gap-3 text-13">
             {a.ordem_servico_id ? (
               <Link

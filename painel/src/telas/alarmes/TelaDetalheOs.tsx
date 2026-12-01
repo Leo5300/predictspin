@@ -13,6 +13,7 @@ import { mensagemDoErro } from '@/api/erros'
 import { useSessao } from '@/api/sessao'
 import { FormularioDeConclusao } from '@/componentes/alarmes/LinhasDeAlarme'
 import { BlocoSegundaOpiniao } from '@/componentes/alarmes/SegundaOpiniao'
+import { SeloDeEstado } from '@/componentes/alarmes/SeloDeEstado'
 import { EstadoCarregando, EstadoErro } from '@/componentes/instrumento/Estados'
 import { Modulo, Painel } from '@/componentes/instrumento/Modulo'
 import { SeloSim } from '@/componentes/instrumento/SeloSim'
@@ -20,6 +21,7 @@ import { Button } from '@/componentes/ui/button'
 import { Explica } from '@/componentes/ui/explica'
 import { formatarDataHora, formatarNumero } from '@/dominio/formato'
 import { nomeDaClasse } from '@/dominio/modelos'
+import { seloDaOs } from '@/dominio/ocorrencia'
 
 /**
  * Detalhe da OS: dados, alerta de origem, segunda opinião, assumir e concluir (ADMIN e TECNICO) com o retorno do
@@ -63,15 +65,13 @@ export function TelaDetalheOs({ id }: { id: number }) {
         <Link to="/alarmes" className="text-13 text-apoio underline underline-offset-4">
           Alarmes
         </Link>
-        <h1 className="text-24 font-semibold">{o.numero}</h1>
-        <span className="border border-linha-forte px-1 text-12 tracking-[0.06em] uppercase">
-          {o.status.replace('_', ' ')}
-        </span>
+        <h1 className="text-ocorrencia font-semibold">{o.numero}</h1>
+        <SeloDeEstado estado={seloDaOs(o)} tamanho="topo" />
         {o.simulado ? <SeloSim /> : null}
       </header>
       <Painel className="lg:grid-cols-2">
         <Modulo rotulo="Ordem de serviço">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-13">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-comum">
             <dt className="text-apoio">Máquina e ponto</dt>
             <dd>
               {o.maquina} · ponto {o.ponto}
@@ -113,18 +113,19 @@ export function TelaDetalheOs({ id }: { id: number }) {
               {o.comentario_tecnico ? ` · ${o.comentario_tecnico}` : ''}
             </dd>
           </dl>
-          <p className="mt-3 border-t border-linha-forte pt-2 text-15 font-semibold">
+          <p className="mt-3 border-t border-linha-forte pt-2 text-chave font-semibold">
             <span className="rotulo mb-0.5 flex items-center gap-1">
               Ação recomendada <Explica chave="acao_recomendada" />
             </span>
             {o.acao_recomendada}
           </p>
-          {o.explicacao ? <p className="mt-1 text-13 text-apoio">{o.explicacao}</p> : null}
+          {o.explicacao ? <p className="mt-1 text-detalhe text-apoio">{o.explicacao}</p> : null}
           {emAberto && podeAgir ? (
             <div className="mt-3 flex flex-col gap-2">
               {o.status === 'aberta' ? (
                 <Button
                   variant="default"
+                  size="acao"
                   className="self-start"
                   onClick={() => assumir.mutate()}
                   disabled={assumir.isPending}
