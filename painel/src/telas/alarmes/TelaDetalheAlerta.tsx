@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
-import { consultaAlarme } from '@/api/adaptadores/alarmes'
+import { consultaAlarme, consultaOrdem } from '@/api/adaptadores/alarmes'
+import { LinhaDoTempo } from '@/componentes/alarmes/LinhaDoTempo'
 import { SeloDeEstado } from '@/componentes/alarmes/SeloDeEstado'
+import { LigacaoComOs } from '@/componentes/alarmes/Vinculos'
 import { BlocoSegundaOpiniao } from '@/componentes/alarmes/SegundaOpiniao'
 import { EstadoCarregando, EstadoErro } from '@/componentes/instrumento/Estados'
 import { Modulo, Painel } from '@/componentes/instrumento/Modulo'
@@ -11,7 +13,7 @@ import { SeloSim } from '@/componentes/instrumento/SeloSim'
 import { Explica } from '@/componentes/ui/explica'
 import { formatarDataHora, formatarNumero } from '@/dominio/formato'
 import { ROTULO_MEDIDA } from '@/dominio/modelos'
-import { seloDoAlarme } from '@/dominio/ocorrencia'
+import { linhaDoTempo, seloDoAlarme } from '@/dominio/ocorrencia'
 import { useAlarmesAoVivo } from '@/hooks/useAlarmesAoVivo'
 
 const ROTULO_NIVEL: Record<string, string> = {
@@ -36,6 +38,8 @@ export function TelaDetalheAlerta({ id }: { id: number }) {
   const consulta = useQuery(consultaAlarme(id))
   const alerta = consulta.data?.alerta
   useAlarmesAoVivo(alerta?.maquina_id, alerta?.simulado ?? false)
+  const ordemId = alerta?.ordem_servico_id ?? null
+  const ordem = useQuery({ ...consultaOrdem(ordemId ?? 0), enabled: ordemId !== null })
 
   useEffect(() => {
     document.title = `Alerta ${id} · PredictSpin`
@@ -49,6 +53,8 @@ export function TelaDetalheAlerta({ id }: { id: number }) {
     new Date(a.encerrado_em ?? a.normalizado_em ?? a.atualizado_em ?? a.criado_em).getTime() +
       5 * 60_000,
   ).toISOString()
+
+  const historia = linhaDoTempo(consulta.data.historico, a.tipo, ordem.data)
 
   return (
     <div className="flex flex-col gap-3">
@@ -99,22 +105,17 @@ export function TelaDetalheAlerta({ id }: { id: number }) {
           </dl>
           <p className="mt-3 border-t border-linha-forte pt-2 text-chave font-semibold">
             <span className="rotulo mb-0.5 flex items-center gap-1">
-              Ação recomendada <Explica chave="acao_recomendada" />
+              Ação recomendada {ordem.data ? `na ${ordem.data.numero}` : ''}{' '}
+              <Explica chave="acao_recomendada" />
             </span>
-            {a.acao_recomendada}
+            {ordem.data ? ordem.data.acao_recomendada : a.acao_recomendada}
           </p>
           {a.explicacao ? <p className="mt-1 text-detalhe text-apoio">{a.explicacao}</p> : null}
           <p className="mt-2 flex flex-wrap gap-3 text-13">
             {a.ordem_servico_id ? (
-              <Link
-                to="/ordens/$osId"
-                params={{ osId: String(a.ordem_servico_id) }}
-                className="underline underline-offset-4"
-              >
-                Ordem de serviço
-              </Link>
+              <LigacaoComOs ordemId={a.ordem_servico_id} ordem={ordem.data} />
             ) : (
-              <span className="text-apoio">sem OS</span>
+              <span className="text-comum text-apoio">sem ordem de serviço</span>
             )}
             <Link
               to="/maquinas/$maquinaId/pontos/$codigo"
@@ -136,7 +137,10 @@ export function TelaDetalheAlerta({ id }: { id: number }) {
             </p>
           </div>
         </Modulo>
-        <Modulo rotulo="Histórico" semRecuo className="lg:col-span-2">
+        <Modulo rotulo="Linha do tempo da ocorrência">
+          <LinhaDoTempo passos={historia.passos} mudancasDeNivel={historia.mudancasDeNivel} />
+        </Modulo>
+        <Modulo rotulo="Histórico" semRecuo>
           <ol aria-label="Histórico do alerta">
             {consulta.data.historico.map((h, i) => (
               <li

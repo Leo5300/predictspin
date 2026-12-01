@@ -26,6 +26,7 @@ import { Explica } from '@/componentes/ui/explica'
 import { ToggleGroup, ToggleGroupItem } from '@/componentes/ui/toggle-group'
 import { useFonte } from '@/estado/preferencias'
 import { useAlarmesAoVivo } from '@/hooks/useAlarmesAoVivo'
+import { useAlarmesDasOrdens, useOrdensDosAlarmes } from '@/hooks/useVinculos'
 
 type FiltroEstado = 'abertos' | 'todos'
 type FiltroPrioridade = 'todas' | 'alta' | 'baixa'
@@ -103,6 +104,13 @@ export function TelaAlarmes() {
       (filtroPonto === 'todos' || a.ponto === filtroPonto),
   )
   const podeAgirNaOs = papel === 'ADMIN' || papel === 'TECNICO'
+  const prontas = alarmes.isSuccess && ordens.isSuccess
+  const ordensPorId = useOrdensDosAlarmes(visiveis, ordens.data?.conteudo ?? [], prontas)
+  const alarmesPorId = useAlarmesDasOrdens(
+    ordens.data?.conteudo ?? [],
+    alarmes.data?.conteudo ?? [],
+    prontas,
+  )
 
   return (
     <div className="flex flex-col gap-3">
@@ -172,6 +180,7 @@ export function TelaAlarmes() {
                 <LinhaAlarme
                   key={a.id}
                   alarme={a}
+                  ordem={a.ordem_servico_id ? ordensPorId.get(a.ordem_servico_id) : undefined}
                   aoReconhecer={(id) => reconhecer.mutate(id)}
                   aoSuprimir={
                     papel === 'ADMIN'
@@ -200,6 +209,7 @@ export function TelaAlarmes() {
                 <LinhaOrdemServico
                   key={o.id}
                   ordem={o}
+                  alarme={o.alerta_id ? alarmesPorId.get(o.alerta_id) : undefined}
                   aoAssumir={podeAgirNaOs ? (id) => assumir.mutate(id) : undefined}
                   aoConcluir={
                     podeAgirNaOs

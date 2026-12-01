@@ -6,6 +6,7 @@ import { useState } from 'react'
 import type { Alarme, EstadoAlarme, OrdemServico, RetornoTecnico } from '@/api/adaptadores/alarmes'
 import { consultaLimites } from '@/api/adaptadores/referencia'
 import { SeloDeEstado } from '@/componentes/alarmes/SeloDeEstado'
+import { LigacaoComAlarme, LigacaoComOs } from '@/componentes/alarmes/Vinculos'
 import { SegurarParaConfirmar } from '@/componentes/instrumento/SegurarParaConfirmar'
 import { Button } from '@/componentes/ui/button'
 import { Explica } from '@/componentes/ui/explica'
@@ -102,10 +103,11 @@ export type AcoesDoAlarme = {
  */
 export function LinhaAlarme({
   alarme,
+  ordem,
   aoReconhecer,
   aoSuprimir,
   aoCancelarSupressao,
-}: { alarme: Alarme } & AcoesDoAlarme) {
+}: { alarme: Alarme; ordem?: OrdemServico } & AcoesDoAlarme) {
   const [suprimindo, setSuprimindo] = useState(false)
   const instrumento = alarme.tipo === 'instrumento'
   const reconhecivel =
@@ -167,11 +169,16 @@ export function LinhaAlarme({
             {alarme.motivo_supressao ? <>: {alarme.motivo_supressao}</> : null}
           </span>
         ) : null}
-        <p className="mt-1 bg-rebaixo px-2 py-1.5 text-comum text-texto">
-          <span className="rotulo mr-1">Ação recomendada</span>
-          <Explica chave="acao_recomendada" className="mr-2" />
-          {alarme.acao_recomendada}
-        </p>
+        {alarme.ordem_servico_id ? (
+          // a ação recomendada aparece uma vez por ocorrência: com OS, é na OS
+          <LigacaoComOs ordemId={alarme.ordem_servico_id} ordem={ordem} className="self-start" />
+        ) : (
+          <p className="mt-1 bg-rebaixo px-2 py-1.5 text-comum text-texto">
+            <span className="rotulo mr-1">Ação recomendada</span>
+            <Explica chave="acao_recomendada" className="mr-2" />
+            {alarme.acao_recomendada}
+          </p>
+        )}
         {alarme.explicacao ? <p className="text-detalhe text-apoio">{alarme.explicacao}</p> : null}
       </div>
       <div className="flex flex-wrap items-start gap-2">
@@ -283,10 +290,12 @@ export function FormularioDeConclusao({
 /** Linha de ordem de serviço: ação recomendada em destaque, explicação e o retorno do técnico. */
 export function LinhaOrdemServico({
   ordem,
+  alarme,
   aoAssumir,
   aoConcluir,
 }: {
   ordem: OrdemServico
+  alarme?: Alarme
   /** Só ADMIN e TECNICO. */
   aoAssumir?: (id: number) => void
   aoConcluir?: (
@@ -328,6 +337,9 @@ export function LinhaOrdemServico({
           <Explica chave="severidade" />
         </span>
       </span>
+      {ordem.alerta_id ? (
+        <LigacaoComAlarme alarmeId={ordem.alerta_id} alarme={alarme} className="self-start" />
+      ) : null}
       <p className="border-t border-linha-forte py-1.5 text-chave font-semibold text-texto">
         <span className="mb-0.5 flex items-center gap-1">
           <span className="rotulo">Ação recomendada</span>

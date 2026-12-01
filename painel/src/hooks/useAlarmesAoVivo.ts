@@ -23,6 +23,12 @@ export function reagirAoAlerta(cliente: QueryClient, evento: AlertaSse) {
 export function reagirAOrdemServico(cliente: QueryClient, evento: OrdemServicoSse) {
   const { ordem } = evento
   void cliente.invalidateQueries({ queryKey: chavesAlarmes.ordens(ordem.simulado) })
+  // a mesma ocorrência vista no detalhe da OS e no do alarme de origem
+  void cliente.invalidateQueries({ queryKey: chavesAlarmes.ordem(ordem.id) })
+  if (ordem.alerta_id) {
+    void cliente.invalidateQueries({ queryKey: chavesAlarmes.alarme(ordem.alerta_id) })
+    void cliente.invalidateQueries({ queryKey: chavesAlarmes.alarmes(ordem.simulado) })
+  }
   void cliente.invalidateQueries({
     queryKey: chavesReferencia.diagnostico(ordem.maquina_id, ordem.simulado),
   })

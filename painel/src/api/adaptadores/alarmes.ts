@@ -18,6 +18,7 @@ export const chavesAlarmes = {
   alarmes: (simulado: boolean) => ['alarmes', simulado] as const,
   alarme: (id: number) => ['alarme', id] as const,
   ordens: (simulado: boolean) => ['ordens-servico', simulado] as const,
+  ordem: (id: number) => ['ordem-servico', id] as const,
 }
 
 /** Quantos itens a tela mostra de uma vez (não reconhecidos e em aberto vêm primeiro). */
@@ -81,7 +82,7 @@ export type CondicaoEncontrada = NonNullable<OrdemServico['condicao_encontrada']
 
 export function consultaOrdem(id: number) {
   return queryOptions({
-    queryKey: ['ordem-servico', id] as const,
+    queryKey: chavesAlarmes.ordem(id),
     queryFn: ({ signal }) =>
       exigir(api.GET('/api/v1/ordens-servico/{id}', { params: { path: { id } }, signal })),
   })

@@ -7,13 +7,16 @@ import {
   assumirOrdem,
   chavesAlarmes,
   concluirOrdem,
+  consultaAlarme,
   consultaOrdem,
 } from '@/api/adaptadores/alarmes'
 import { mensagemDoErro } from '@/api/erros'
 import { useSessao } from '@/api/sessao'
 import { FormularioDeConclusao } from '@/componentes/alarmes/LinhasDeAlarme'
+import { LinhaDoTempo } from '@/componentes/alarmes/LinhaDoTempo'
 import { BlocoSegundaOpiniao } from '@/componentes/alarmes/SegundaOpiniao'
 import { SeloDeEstado } from '@/componentes/alarmes/SeloDeEstado'
+import { LigacaoComAlarme } from '@/componentes/alarmes/Vinculos'
 import { EstadoCarregando, EstadoErro } from '@/componentes/instrumento/Estados'
 import { Modulo, Painel } from '@/componentes/instrumento/Modulo'
 import { SeloSim } from '@/componentes/instrumento/SeloSim'
@@ -21,7 +24,8 @@ import { Button } from '@/componentes/ui/button'
 import { Explica } from '@/componentes/ui/explica'
 import { formatarDataHora, formatarNumero } from '@/dominio/formato'
 import { nomeDaClasse } from '@/dominio/modelos'
-import { seloDaOs } from '@/dominio/ocorrencia'
+import { linhaDoTempo, seloDaOs } from '@/dominio/ocorrencia'
+import { useAlarmesAoVivo } from '@/hooks/useAlarmesAoVivo'
 
 /**
  * Detalhe da OS: dados, alerta de origem, segunda opinião, assumir e concluir (ADMIN e TECNICO) com o retorno do
@@ -33,6 +37,9 @@ export function TelaDetalheOs({ id }: { id: number }) {
   const sessao = useSessao()
   const papel = sessao.fase === 'autenticada' ? sessao.usuario.papel : null
   const podeAgir = papel === 'ADMIN' || papel === 'TECNICO'
+  useAlarmesAoVivo(consulta.data?.maquina_id, consulta.data?.simulado ?? false)
+  const origemId = consulta.data?.alerta_id ?? null
+  const origem = useQuery({ ...consultaAlarme(origemId ?? 0), enabled: origemId !== null })
 
   useEffect(() => {
     document.title = `OS ${id} · PredictSpin`
@@ -58,6 +65,11 @@ export function TelaDetalheOs({ id }: { id: number }) {
   if (consulta.isError) return <EstadoErro erro={consulta.error} />
   const o = consulta.data
   const emAberto = o.status === 'aberta' || o.status === 'em_andamento'
+  const historia = linhaDoTempo(
+    origem.data?.historico ?? [],
+    origem.data?.alerta.tipo ?? 'maquina',
+    o,
+  )
 
   return (
     <div className="flex flex-col gap-3">
@@ -89,13 +101,7 @@ export function TelaDetalheOs({ id }: { id: number }) {
             <dt className="text-apoio">Alerta de origem</dt>
             <dd>
               {o.alerta_id ? (
-                <Link
-                  to="/alarmes/$alertaId"
-                  params={{ alertaId: String(o.alerta_id) }}
-                  className="underline underline-offset-4"
-                >
-                  alerta {o.alerta_id}
-                </Link>
+                <LigacaoComAlarme alarmeId={o.alerta_id} alarme={origem.data?.alerta} />
               ) : (
                 '—'
               )}
@@ -141,6 +147,9 @@ export function TelaDetalheOs({ id }: { id: number }) {
               />
             </div>
           ) : null}
+        </Modulo>
+        <Modulo rotulo="Linha do tempo da ocorrência">
+          <LinhaDoTempo passos={historia.passos} mudancasDeNivel={historia.mudancasDeNivel} />
         </Modulo>
         <Modulo rotulo="Segunda opinião" explica="modelo">
           <div className="flex flex-col gap-4">
