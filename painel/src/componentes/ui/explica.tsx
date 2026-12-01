@@ -29,6 +29,7 @@ function TextoComValores({ texto }: { texto: string }) {
           atraso_s: alarme.atraso_s,
           saida_s: alarme.saida_s,
           confianca_min: Math.round(limites.modelo.confianca_min * 100),
+          severidade_limite: limites.os.severidade_limite,
         }
       : undefined
   return <>{interpolar(texto, valores)}</>

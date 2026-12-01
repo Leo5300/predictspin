@@ -155,5 +155,8 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
     css: false,
     restoreMocks: true,
+    // metade dos núcleos: com um jsdom por núcleo, a disputa de CPU e memória fazia o primeiro render de
+    // cada teste de tela passar de 10 vezes mais lento (de 0,4 s para mais de 5 s num notebook de 8 GB)
+    maxWorkers: '50%',
   },
 })

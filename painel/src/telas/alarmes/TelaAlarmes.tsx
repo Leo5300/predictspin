@@ -7,7 +7,7 @@ import { consultaLimites } from '@/api/adaptadores/referencia'
 import { consultaMaquinas, consultaPontos } from '@/api/consultas'
 import { BarraDeFiltros } from '@/componentes/alarmes/BarraDeFiltros'
 import { GrupoDeAlarmes } from '@/componentes/alarmes/LinhaDeAlarme'
-import { LinhaOrdemServico } from '@/componentes/alarmes/LinhasDeAlarme'
+import { LinhaDeOs } from '@/componentes/alarmes/LinhaDeOs'
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '@/componentes/instrumento/Estados'
 import { Painel } from '@/componentes/instrumento/Modulo'
 import { SeloSim } from '@/componentes/instrumento/SeloSim'
@@ -133,10 +133,12 @@ export function TelaAlarmes({ aba, aoTrocarAba }: { aba: Aba; aoTrocarAba: (aba:
   const linhasDeOs = (lista: readonly OrdemServico[], rotulo: string) => (
     <ul aria-label={rotulo}>
       {lista.map((o) => (
-        <LinhaOrdemServico
+        <LinhaDeOs
           key={o.id}
           ordem={o}
           alarme={o.alerta_id ? alarmesPorId.get(o.alerta_id) : undefined}
+          agoraMs={agoraMs}
+          limiteDeSeveridade={limites?.os.severidade_limite}
           aoAssumir={acoes.aoAssumir}
           aoConcluir={acoes.aoConcluir}
         />

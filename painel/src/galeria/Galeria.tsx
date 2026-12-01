@@ -13,7 +13,7 @@ import { MarcaDeIdade } from '@/componentes/instrumento/Idade'
 import { Leitura } from '@/componentes/instrumento/Leitura'
 import { LeiturasDoPonto } from '@/componentes/instrumento/LeiturasDoPonto'
 import { GrupoDeAlarmes, LinhaDeAlarme } from '@/componentes/alarmes/LinhaDeAlarme'
-import { LinhaOrdemServico } from '@/componentes/alarmes/LinhasDeAlarme'
+import { LinhaDeOs } from '@/componentes/alarmes/LinhaDeOs'
 import { MapaOrdens } from '@/componentes/instrumento/MapaOrdens'
 import { Explica } from '@/componentes/ui/explica'
 import { CHAVES_DO_GLOSSARIO, GLOSSARIO } from '@/dominio/glossario'
@@ -445,7 +445,12 @@ export function Galeria() {
             <Modulo rotulo="Ordens de serviço: sem retorno, confirmada, rejeitada" semRecuo>
               <ul>
                 {ORDENS_EXEMPLO.map((o) => (
-                  <LinhaOrdemServico key={o.id} ordem={o} />
+                  <LinhaDeOs
+                    key={o.id}
+                    ordem={o}
+                    agoraMs={AGORA_EXEMPLO_MS}
+                    limiteDeSeveridade={600}
+                  />
                 ))}
               </ul>
             </Modulo>

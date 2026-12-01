@@ -554,3 +554,23 @@ export function periodoDoAlarme(
   const deMs = Math.max(inicio, ateMs - MAXIMO)
   return { deMs, ateMs, fimDoAlarmeMs: Math.min(fimDoAlarmeMs, ateMs), cortado: deMs > inicio }
 }
+
+/* ------------------------------------------------------------------ severidade da OS */
+
+/**
+ * A severidade em palavras, comparada só com o limite que a API publica (ps.os.severidade-limite, o valor
+ * que sozinho abre uma OS): chegou nele, "alta"; abaixo, a OS abriu por alarme contínuo. Sem o limite
+ * (ainda carregando), só o número. Não é uma escala nova: é a mesma conta que a API usa para abrir a OS.
+ */
+export function severidadeEmPalavras(
+  severidade: number,
+  limite: number | null | undefined,
+): string | null {
+  if (limite === null || limite === undefined) return null
+  return severidade >= limite ? 'severidade alta' : 'severidade abaixo do limite'
+}
+
+/** O que falta para o botão "Concluir OS" habilitar; vazio quando nada falta. */
+export function oQueFaltaParaConcluir(retorno: 'confirmada' | 'rejeitada' | null): string | null {
+  return retorno ? null : 'escolha confirmada ou rejeitada'
+}

@@ -108,7 +108,7 @@ export const GLOSSARIO = {
   severidade: {
     titulo: 'Severidade acumulada',
     explicacao:
-      'Soma de quanto e por quanto tempo um ponto ficou acima do normal. Duas máquinas com as mesmas horas de uso podem ter severidades bem diferentes.',
+      'Soma de quanto e por quanto tempo um ponto ficou acima do normal. Duas máquinas com as mesmas horas de uso podem ter severidades bem diferentes. O painel chama de alta a severidade de {severidade_limite} z·s ou mais, que é o limite que sozinho abre uma OS; abaixo disso, a OS abriu por alarme contínuo.',
     exemplo: 'Exemplo: 10 min um pouco acima pode pesar mais que 10 s muito acima.',
   },
   acao_recomendada: {
@@ -242,6 +242,8 @@ export type ValoresDoGlossario = {
   saida_s: number
   /** ps.modelo.confianca-min, em % */
   confianca_min: number
+  /** ps.os.severidade-limite, em z·s */
+  severidade_limite: number
 }
 
 /** Troca {nome} pelo valor em uso; sem os valores (ainda carregando), mostra "…". */
