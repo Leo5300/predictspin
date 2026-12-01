@@ -456,3 +456,101 @@ export function inicioDoPeriodo(periodo: PeriodoDeFiltro, agoraMs: number): stri
   const passo = 5 * 60_000
   return new Date(Math.floor(agoraMs / passo) * passo - minutos * 60_000).toISOString()
 }
+
+/* ------------------------------------------------------------------ "por que disparou" */
+
+/** z em "vezes a variação normal": inteiro a partir de 10 ("29×"), uma casa abaixo disso ("1,9×"). */
+export function vezes(z: number): string {
+  return formatarNumero(z, Math.abs(z) >= 10 ? 0 : 1)
+}
+
+export type PorQueDisparou = {
+  frase: string
+  /** Aviso sobre o pior z, quando ele aparece na frase. */
+  sobreOPior: string | null
+}
+
+const SOBRE_O_PIOR =
+  'O pior z é o maior do alarme inteiro; a API não diz em qual medida ele aconteceu.'
+
+/**
+ * A explicação da regra em frase de oficina, só com o que a API manda: z é quantas "variações normais"
+ * (σ da referência) a medida está acima do típico. Depois que o alarme volta ao normal, o z guardado é o
+ * da última medida antes da volta (perto do normal), e a frase diz isso em vez de "está".
+ */
+export function porQueDisparou(
+  alarme: Pick<
+    Alarme,
+    'tipo' | 'metrica' | 'ponto' | 'z' | 'pior_z' | 'estado' | 'normalizado_em' | 'explicacao'
+  >,
+): PorQueDisparou {
+  if (alarme.tipo === 'instrumento')
+    return { frase: alarme.explicacao ?? 'Problema no sensor.', sobreOPior: null }
+  const onde = `${nomeDaMedida(alarme)} do ponto ${alarme.ponto}`
+  const z = alarme.z
+  const pior = alarme.pior_z
+  const temPior = typeof pior === 'number'
+  const voltou = Boolean(alarme.normalizado_em) || alarme.estado === 'encerrado'
+  if (voltou) {
+    const inicio = temPior
+      ? `O alarme saiu do normal e voltou. No pior momento chegou a z ${formatarNumero(pior, 1)}` +
+        (pior >= 1 ? ` (${vezes(pior)}× acima da variação normal).` : '.')
+      : 'O alarme saiu do normal e voltou.'
+    const fim =
+      typeof z === 'number'
+        ? ` Na última medida antes de voltar, ${onde} estava com z ${formatarNumero(z, 1)}.`
+        : ''
+    return { frase: inicio + fim, sobreOPior: temPior ? SOBRE_O_PIOR : null }
+  }
+  let agora: string
+  if (typeof z !== 'number') agora = `${onde} está fora do normal`
+  else if (z >= 1)
+    agora = `${onde} está ${vezes(z)}× acima da variação normal (z ${formatarNumero(z, 1)})`
+  else agora = `${onde} está com z ${formatarNumero(z, 1)} na última atualização`
+  if (!temPior) return { frase: `${agora}.`, sobreOPior: null }
+  // quando o pior é o de agora, não há outro momento para contar
+  if (typeof z === 'number' && formatarNumero(pior, 1) === formatarNumero(z, 1))
+    return { frase: `${agora}; é o pior momento do alarme até aqui.`, sobreOPior: null }
+  return {
+    frase: `${agora}; o pior momento do alarme chegou a z ${formatarNumero(pior, 1)}.`,
+    sobreOPior: SOBRE_O_PIOR,
+  }
+}
+
+/** Qual série do gráfico de tendência mostra a medida do alarme, com unidade e casas. */
+export const GRAFICO_DA_MEDIDA = {
+  rms_g: { serie: 'rms', rotulo: 'RMS', unidade: 'g', casas: 3 },
+  pico_g: { serie: 'pico', rotulo: 'PICO', unidade: 'g', casas: 3 },
+  curtose: { serie: 'curtose', rotulo: 'CURT', unidade: '', casas: 2 },
+  o1x: { serie: 'o1x', rotulo: '1X', unidade: 'g', casas: 3 },
+  o2x: { serie: 'o2x', rotulo: '2X', unidade: 'g', casas: 3 },
+  o3x: { serie: 'o3x', rotulo: '3X', unidade: 'g', casas: 3 },
+  vel_rms_mm_s: { serie: 'velocidade', rotulo: 'VEL', unidade: 'mm/s', casas: 2 },
+} as const
+
+export type GraficoDaMedida = (typeof GRAFICO_DA_MEDIDA)[keyof typeof GRAFICO_DA_MEDIDA]
+
+/** Alerta de instrumento não tem medida dominante: o gráfico mostra o RMS do ponto, que mostra o sinal. */
+export function graficoDaMedida(metrica: string): GraficoDaMedida {
+  const conhecida = (m: string): m is keyof typeof GRAFICO_DA_MEDIDA =>
+    Object.hasOwn(GRAFICO_DA_MEDIDA, m)
+  return conhecida(metrica) ? GRAFICO_DA_MEDIDA[metrica] : GRAFICO_DA_MEDIDA.rms_g
+}
+
+/** O período do gráfico do alarme: 5 min antes de abrir até 5 min depois de voltar (ou agora). */
+export function periodoDoAlarme(
+  alarme: Pick<Alarme, 'criado_em' | 'normalizado_em' | 'encerrado_em'>,
+  agoraMs: number,
+): { deMs: number; ateMs: number; fimDoAlarmeMs: number; cortado: boolean } {
+  const MARGEM = 5 * 60_000
+  const MAXIMO = 24 * 60 * 60_000
+  const criado = Date.parse(alarme.criado_em)
+  const fim = alarme.normalizado_em ?? alarme.encerrado_em
+  // alarme ativo: o fim anda de minuto em minuto, para a consulta não mudar a cada segundo
+  const fimDoAlarmeMs = fim ? Date.parse(fim) : Math.ceil(agoraMs / 60_000) * 60_000
+  const ateMs = fim ? Math.min(fimDoAlarmeMs + MARGEM, agoraMs) : fimDoAlarmeMs
+  const inicio = criado - MARGEM
+  // alarme muito antigo: as últimas 24 h dele, e a tela diz que cortou
+  const deMs = Math.max(inicio, ateMs - MAXIMO)
+  return { deMs, ateMs, fimDoAlarmeMs: Math.min(fimDoAlarmeMs, ateMs), cortado: deMs > inicio }
+}

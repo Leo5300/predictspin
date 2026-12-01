@@ -19,6 +19,8 @@ export type DadosDaTendencia = {
   o1x: (number | null)[]
   o2x: (number | null)[]
   o3x: (number | null)[]
+  /** Velocidade RMS em mm/s (no agregado, a média do intervalo); só o gráfico do alarme a desenha. */
+  velocidade: (number | null)[]
   rotacao: (number | null)[]
   /** Instantes das amostras em que houve saturação. */
   saturadasS: number[]
@@ -38,6 +40,7 @@ const VAZIA: DadosDaTendencia = {
   o1x: [],
   o2x: [],
   o3x: [],
+  velocidade: [],
   rotacao: [],
   saturadasS: [],
   janelas: 0,
@@ -72,10 +75,11 @@ export function tendenciaDeJanelas(janelas: readonly Janela[], codigo: string): 
       valor('o2x'),
       valor('o3x'),
       normais.map((j) => j.rotacao_rpm),
+      normais.map((j) => j.pontos[codigo]?.vel_rms_mm_s ?? null),
     ],
     limiteDeLacunaS(PASSO_NORMAL_S),
   )
-  const [rms = [], pico = [], curtose = [], o1x = [], o2x = [], o3x = [], rotacao = []] =
+  const [rms = [], pico = [], curtose = [], o1x = [], o2x = [], o3x = [], rotacao = [], vel = []] =
     quebrado.series
   return {
     fonte: 'brutos',
@@ -87,6 +91,7 @@ export function tendenciaDeJanelas(janelas: readonly Janela[], codigo: string): 
     o1x,
     o2x,
     o3x,
+    velocidade: vel,
     rotacao,
     saturadasS: normais.filter((j) => j.saturou).map((j) => segundos(j.medido_em)),
     janelas: normais.length,
@@ -107,6 +112,7 @@ export function tendenciaDeSerie(serie: SerieAgregada, codigo: string): DadosDaT
     o1x: [] as (number | null)[],
     o2x: [] as (number | null)[],
     o3x: [] as (number | null)[],
+    velocidade: [] as (number | null)[],
     rotacao: [] as (number | null)[],
     saturadasS: [] as number[],
   }
@@ -121,6 +127,7 @@ export function tendenciaDeSerie(serie: SerieAgregada, codigo: string): DadosDaT
     saida.o1x.push(ponto?.o1x_media ?? null)
     saida.o2x.push(ponto?.o2x_media ?? null)
     saida.o3x.push(ponto?.o3x_media ?? null)
+    saida.velocidade.push(ponto?.vel_rms_media_mm_s ?? null)
     saida.rotacao.push(intervalo.janelas > 0 ? intervalo.rotacao_media_rpm : null)
     if (intervalo.saturou) saida.saturadasS.push(meio)
     janelas += intervalo.janelas

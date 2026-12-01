@@ -85,6 +85,18 @@ export function ligarApiFalsa(dados: DadosDaApi) {
     if (caminho === '/alarmes/limites') return json(LIMITES_DE_TESTE)
     if (caminho === '/maquinas') return json(pagina([MAQUINA], size))
     if (caminho === '/maquinas/1/pontos') return json(pagina(PONTOS, size))
+    if (caminho === '/maquinas/1/janelas') return json(pagina([], size))
+    if (caminho === '/maquinas/1/serie')
+      return json({
+        maquina_id: 1,
+        simulado: busca.get('simulado') === 'true',
+        de: busca.get('de'),
+        ate: busca.get('ate'),
+        baldes: 1,
+        segundos_por_balde: 60,
+        pontos: [],
+        intervalos: [],
+      })
     if (caminho === '/alertas') {
       const filtrados = dados.alarmes.filter(
         (a) =>
