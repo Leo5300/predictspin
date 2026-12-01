@@ -53,7 +53,7 @@ describe('Detalhe da OS', () => {
     await waitFor(() => expect(topo).toHaveTextContent('severidade alta650 z·s'))
     expect(
       await within(topo).findByRole('link', {
-        name: 'Alarme 63 de origem: ponto B, 2X, alarme',
+        name: 'alarme 63 de origem ponto B · 2X ALARME',
       }),
     ).toHaveAttribute('href', '/alarmes/63')
     expect(screen.getByRole('region', { name: 'Ação recomendada' })).toHaveTextContent(

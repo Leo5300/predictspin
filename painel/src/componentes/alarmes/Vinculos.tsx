@@ -38,21 +38,20 @@ export function LigacaoComOs({
       params={{ osId: String(ordemId) }}
       data-ligacao="os"
       data-os={ordemId}
-      aria-label={
-        ordem && estado
-          ? `Ordem de serviço ${ordem.numero}, ${ROTULO_DO_SELO[estado].toLowerCase()}`
-          : 'Ordem de serviço deste alarme'
-      }
       className={cn(CLASSE_DA_FICHA, className)}
     >
+      {/* o nome acessível é o próprio texto visível (WCAG 2.5.3), com o contexto só para leitor de tela */}
       <FormaDoSelo estado={estado ?? 'aberta'} className="text-apoio" />
       {ordem && estado ? (
         <>
-          <span className="valor text-chave font-semibold">{ordem.numero}</span>
+          <span className="sr-only">Ordem de serviço</span>{' '}
+          <span className="valor text-chave font-semibold">{ordem.numero}</span>{' '}
           <span className="font-semibold tracking-[0.04em]">{ROTULO_DO_SELO[estado]}</span>
         </>
       ) : (
-        <span className="font-semibold">ordem de serviço</span>
+        <span className="font-semibold">
+          ordem de serviço <span className="sr-only">deste alarme</span>
+        </span>
       )}
     </Link>
   )
@@ -80,22 +79,18 @@ export function LigacaoComAlarme({
       params={{ alertaId: String(alarmeId) }}
       data-ligacao="alarme"
       data-alarme={alarmeId}
-      aria-label={
-        alarme && estado
-          ? `Alarme ${alarmeId} de origem: ponto ${alarme.ponto}, ${medida}, ${ROTULO_DO_SELO[estado].toLowerCase()}`
-          : `Alarme ${alarmeId} de origem`
-      }
       className={cn(CLASSE_DA_FICHA, className)}
     >
       <FormaDoSelo estado={estado ?? 'encerrado'} className={corDaForma(estado ?? 'encerrado')} />
       <span className="font-semibold">
-        alarme <span className="valor">{alarmeId}</span>
+        alarme <span className="valor">{alarmeId}</span> <span className="sr-only">de origem</span>
       </span>
       {alarme && estado ? (
         <>
+          {' '}
           <span>
             ponto <span className="valor font-semibold">{alarme.ponto}</span> · {medida}
-          </span>
+          </span>{' '}
           <span className="font-semibold tracking-[0.04em]">{ROTULO_DO_SELO[estado]}</span>
         </>
       ) : null}

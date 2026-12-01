@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
 import { URL_API } from './apoio/ambiente'
+import { abrirDetalhesTecnicos } from './apoio/ocorrencias'
 import { entrarPelaTela, tokenDoAdmin, usarFonte } from './apoio/sessao'
 
 /*
@@ -52,6 +53,8 @@ for (const tema of ['grafite', 'claro'] as const) {
       const id = await primeiro(request, '/api/v1/alertas?simulado=true&size=1')
       expect(id, 'sem alerta simulado no banco local: rode antes o fluxo ia.spec.ts').not.toBeNull()
       await page.goto(`/alarmes/${String(id)}`)
+      await expect(page.getByRole('region', { name: 'Resumo da ocorrência' })).toBeVisible()
+      await abrirDetalhesTecnicos(page)
       await expect(page.getByRole('region', { name: 'Segunda opinião' })).toBeVisible()
       await semViolacoesGraves(page, 'detalhe do alerta')
     })
@@ -60,6 +63,8 @@ for (const tema of ['grafite', 'claro'] as const) {
       const id = await primeiro(request, '/api/v1/ordens-servico?simulado=true&size=1')
       expect(id, 'sem OS simulada no banco local: rode antes o fluxo ia.spec.ts').not.toBeNull()
       await page.goto(`/ordens/${String(id)}`)
+      await expect(page.getByRole('region', { name: 'Resumo da ocorrência' })).toBeVisible()
+      await abrirDetalhesTecnicos(page)
       await expect(page.getByRole('region', { name: 'Segunda opinião' })).toBeVisible()
       await semViolacoesGraves(page, 'detalhe da OS')
     })

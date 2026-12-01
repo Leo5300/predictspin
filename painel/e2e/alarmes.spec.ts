@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
 import { URL_API } from './apoio/ambiente'
+import { abrirAba, fecharAviso } from './apoio/ocorrencias'
 import { entrarPelaTela, tokenDoAdmin, usarFonte } from './apoio/sessao'
 import { executarRoteiro, ligarSimulador, type Simulador } from './apoio/simulador'
 
@@ -111,39 +112,43 @@ test('fluxo do alarme: normal, severo, reconhecer, OS e Diagnóstico', async ({ 
     .and(page.locator('[data-estado="ativo_nao_reconhecido"][data-nivel="alarme"]'))
     .first()
   await expect(novo).toBeVisible({ timeout: 90_000 })
-  await expect(novo).toContainText('Ação recomendada')
+  await expect(novo).toContainText('fora do normal')
+  // o aviso de alarme novo aparece em cima da tela e não reconhece nada
+  await expect(page.getByTestId('aviso-alarme')).toBeVisible({ timeout: 30_000 })
+  await fecharAviso(page)
 
   // 3) reconhecer segurando: o mesmo alerta fica reconhecido (não some)
-  const ponto = (await novo.locator('.valor.font-semibold').nth(1).textContent())?.trim()
+  const ponto = await novo.getAttribute('data-ponto')
   await segurar(page, 'Segure para reconhecer', novo)
   await expect(
     page
       .getByTestId('linha-alarme')
-      .and(page.locator('[data-estado="ativo_reconhecido"]'))
-      .filter({ hasText: `ponto ${ponto ?? ''}` })
+      .and(page.locator(`[data-estado="ativo_reconhecido"][data-ponto="${ponto ?? ''}"]`))
       .first(),
   ).toBeVisible({ timeout: 20_000 })
 
-  // 4) OS abre (alarme contínuo ou severidade) e aparece ao vivo
+  // 4) OS abre (alarme contínuo ou severidade) e aparece ao vivo, na aba "OS abertas"
+  await abrirAba(page, 'OS abertas')
   const os = page.getByTestId('linha-os').and(page.locator('[data-status="aberta"]')).first()
   await expect(os).toBeVisible({ timeout: 90_000 })
   simulador.parar()
+  await fecharAviso(page)
   await os.getByRole('button', { name: 'Assumir OS' }).click()
   const andamento = page
     .getByTestId('linha-os')
     .and(page.locator('[data-status="em_andamento"]'))
     .first()
   await expect(andamento).toBeVisible()
+  const idDaOs = await andamento.getAttribute('data-os')
   await andamento.getByRole('button', { name: 'Concluir OS…' }).click()
-  await andamento.getByLabel('rejeitada: falso positivo').check()
+  await andamento.getByLabel(/rejeitada:\s*falso positivo/).check()
   await andamento.getByLabel('Comentário').fill('Teste de ponta a ponta com dado simulado')
-  await andamento.getByRole('button', { name: 'Concluir OS' }).click()
-  await expect(
-    page
-      .getByTestId('linha-os')
-      .filter({ hasText: 'Teste de ponta a ponta com dado simulado' })
-      .first(),
-  ).toContainText('rejeitada: falso positivo')
+  await andamento.getByRole('button', { name: 'Concluir OS', exact: true }).click()
+  // concluída, vai para o histórico
+  await abrirAba(page, 'Histórico')
+  await expect(page.locator(`[data-testid="linha-os"][data-os="${idDaOs ?? ''}"]`)).toContainText(
+    'rejeitada: falso positivo',
+  )
 
   // 5) Diagnóstico: limites lidos da API e indicadores com o alerta de agora
   await page.goto('/diagnostico')

@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
 import { RAIZ_DO_REPOSITORIO, URL_API } from './apoio/ambiente'
+import { abrirAba } from './apoio/ocorrencias'
 import { entrarPelaTela, tokenDoAdmin, usarFonte } from './apoio/sessao'
 import { executarRoteiro } from './apoio/simulador'
 
@@ -177,7 +178,8 @@ test('fluxo: atenção, alarme, normal, reconhecer e encerrar', async ({ page, r
     )
     .toBe('normalizado_nao_reconhecido')
 
-  // 4) reconhecer segurando encerra o alerta normalizado
+  // 4) reconhecer segurando encerra o alerta normalizado (na aba "Aguardando reconhecimento")
+  await abrirAba(page, 'Aguardando reconhecimento')
   const normalizado = page
     .getByTestId('linha-alarme')
     .and(page.locator('[data-estado="normalizado_nao_reconhecido"]'))

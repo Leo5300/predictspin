@@ -12,7 +12,7 @@ describe('vínculo entre alarme e ordem de serviço', () => {
       <LigacaoComOs ordemId={25} ordem={ordemDeTeste({ status: 'em_andamento' })} />
     ))
     const link = await screen.findByRole('link', {
-      name: 'Ordem de serviço OS-2026-0025, assumida',
+      name: 'Ordem de serviço OS-2026-0025 ASSUMIDA',
     })
     expect(link).toHaveAttribute('href', '/ordens/25')
     expect(link).toHaveTextContent('OS-2026-0025')
@@ -22,7 +22,7 @@ describe('vínculo entre alarme e ordem de serviço', () => {
 
   it('enquanto a OS não carrega, o caminho já existe (sem número inventado)', async () => {
     montarComRotas(() => <LigacaoComOs ordemId={25} />)
-    const link = await screen.findByRole('link', { name: 'Ordem de serviço deste alarme' })
+    const link = await screen.findByRole('link', { name: 'ordem de serviço deste alarme' })
     expect(link).toHaveAttribute('href', '/ordens/25')
     expect(link).not.toHaveTextContent('OS-')
   })
@@ -35,7 +35,7 @@ describe('vínculo entre alarme e ordem de serviço', () => {
       />
     ))
     const link = await screen.findByRole('link', {
-      name: 'Alarme 63 de origem: ponto B, 2X, normalizado',
+      name: 'alarme 63 de origem ponto B · 2X NORMALIZADO',
     })
     expect(link).toHaveAttribute('href', '/alarmes/63')
     expect(link).toHaveTextContent('ponto B · 2X')
@@ -46,7 +46,7 @@ describe('vínculo entre alarme e ordem de serviço', () => {
 
   it('alarme de origem ainda ativo tem a forma na cor do nível', async () => {
     montarComRotas(() => <LigacaoComAlarme alarmeId={63} alarme={alarmeDeTeste()} />)
-    const link = await screen.findByRole('link', { name: /Alarme 63 de origem/ })
+    const link = await screen.findByRole('link', { name: /alarme 63 de origem/ })
     expect(link.querySelector('svg')?.getAttribute('class')).toContain('text-alarme')
     expect(link).toHaveTextContent('ALARME')
   })

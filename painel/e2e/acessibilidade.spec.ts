@@ -112,7 +112,7 @@ for (const tema of ['grafite', 'claro'] as const) {
     await expect(
       page
         .getByRole('list', { name: 'Lista de alarmes' })
-        .or(page.getByText('Nenhum alarme com estes filtros.')),
+        .or(page.getByText(/^Nenhum alarme ativo/).first()),
     ).toBeVisible()
     await semViolacoesGraves(page, 'alarmes')
     // os termos novos do "?" leem os limites da API

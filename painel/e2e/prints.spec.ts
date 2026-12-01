@@ -159,7 +159,7 @@ export const TELAS: Tela[] = [
       await page.goto('/alarmes')
       await page
         .getByRole('list', { name: 'Lista de alarmes' })
-        .or(page.getByText('Nenhum alarme com estes filtros.'))
+        .or(page.getByText(/^Nenhum alarme ativo/).first())
         .waitFor()
     },
   },
@@ -408,6 +408,7 @@ TELAS.push(
     fonte: 'simulado',
     abrir: async (page) => {
       await page.goto(`/alarmes/${String(await idMaisRecente(page, 'alerta'))}`)
+      await page.locator('summary', { hasText: 'Detalhes técnicos' }).click()
       await page.getByRole('region', { name: 'Segunda opinião' }).waitFor()
     },
   },
@@ -416,6 +417,7 @@ TELAS.push(
     fonte: 'simulado',
     abrir: async (page) => {
       await page.goto(`/ordens/${String(await idMaisRecente(page, 'os'))}`)
+      await page.locator('summary', { hasText: 'Detalhes técnicos' }).click()
       await page.getByRole('region', { name: 'Segunda opinião' }).waitFor()
     },
   },

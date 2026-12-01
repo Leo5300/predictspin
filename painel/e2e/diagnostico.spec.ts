@@ -97,7 +97,7 @@ test.describe('cada papel só vê o que pode', () => {
     await expect(
       page
         .getByRole('list', { name: 'Lista de alarmes' })
-        .or(page.getByText('Nenhum alarme com estes filtros.')),
+        .or(page.getByText(/^Nenhum alarme ativo/).first()),
     ).toBeVisible()
     // OPERADOR vê, mas não assume nem conclui OS e não suprime
     await expect(page.getByRole('button', { name: 'Assumir OS' })).toHaveCount(0)

@@ -76,7 +76,9 @@ painel
 │   │   ├── instrumento/    Leitura, Tacometro, EsquemaTorno, MapaOrdens, GraficoTendencia,
 │   │   │                   Sparkline, ReguaDesvio, Selos, MarcadorPonto, Idade, Estados...
 │   │   ├── coleta/         REC, cronômetro, fita, cartão "o que fazer agora", matriz, campos da receita
-│   │   ├── alarmes/        linhas de alarme e de ordem de serviço (ISA-18.2; só na galeria por ora)
+│   │   ├── alarmes/        ocorrência (alarme e OS): selo de estado único, faixa de estado, linhas,
+│   │   │                   agrupamento, fichas de vínculo, linha do tempo, cabeçalho do detalhe,
+│   │   │                   gráfico do período, conclusão da OS, aviso de alarme novo e indicador
 │   │   └── casca/          barra superior, paleta de comandos
 │   ├── rotas/              rotas por arquivo (TanStack Router)
 │   ├── telas/              login, visão geral (L1), máquina (L2), ponto (L3), coleta (entrada,
@@ -100,7 +102,9 @@ Rotas do painel:
 | `/coleta/ensaios` | ensaios gravados: filtros, correção da receita com histórico, eventos, descarte, CSV | ADMIN, TECNICO |
 | `/coleta/ensaios/:id/replay` | replay de um ensaio gravado (1×, 4×, 16×) | ADMIN, TECNICO |
 | `/diagnostico` | dispositivos, qualidade, "Sobre"; atalho para ensaios e catálogos (ADMIN e TECNICO); usuários (só ADMIN) | ADMIN, TECNICO, OPERADOR |
-| `/alarmes` | alarmes e ordens de serviço: diz que a regra de alarme ainda não existe na API | ADMIN, TECNICO, OPERADOR |
+| `/alarmes` | alarmes e ordens de serviço numa lista com abas (`?aba=ativos\|reconhecer\|os\|historico`) | ADMIN, TECNICO, OPERADOR |
+| `/alarmes/:id` | detalhe do alarme: resumo, ação recomendada, por que disparou, linha do tempo, medida no período | ADMIN, TECNICO, OPERADOR |
+| `/ordens/:id` | detalhe da OS: mesmo resumo, ação recomendada, linha do tempo, retorno do técnico | ADMIN, TECNICO, OPERADOR (só ADMIN e TECNICO agem) |
 
 ## Decisões
 
@@ -142,6 +146,8 @@ Rotas do painel:
 | Botão de toque de 56 px | Tamanho `toque` no botão base: o `min-h-11` do celular vencia qualquer `min-h-14` passado por classe. |
 | Selo GRAVADO no replay | Cada módulo do replay leva o selo, na trama vertical do replay, como o SIM no simulado. |
 | AO VIVO conferido com a API | A cada 15 s as janelas do último minuto e meio são buscadas e mescladas às recebidas por evento; um evento perdido não vira lacuna falsa. |
+| Vitest com metade dos núcleos (`maxWorkers: '50%'`) | Com um jsdom por núcleo, num notebook de 8 GB, o primeiro desenho de cada teste de tela passava de 0,4 s (sozinho) para mais de 5 s e estourava o prazo. Os testes e o prazo não mudaram. |
+| Vínculo alarme ↔ OS montado no painel | A lista de alarmes traz `ordem_servico_id` e a de OS traz `alerta_id`, mas nenhuma das duas traz o número, a medida ou o estado da outra metade. O painel junta as duas listas carregadas e busca pelo id só o que faltar. |
 
 ## Direção visual
 
@@ -219,7 +225,10 @@ Definidos em [`painel/src/index.css`](../painel/src/index.css), em OKLCH, em dua
 (`--ambar-820/800/400`), vermelho (`--vermelho-720/620/530/450`), ciano de sinal (`--ciano-820`,
 `--ciano-420`) e ardósia para informação (`--ardosia-750/420`). Tipografia: `--font-sans` (IBM Plex
 Sans), `--font-mono` (IBM Plex Mono), `--font-matriz` (Doto 900). Escala `--text-12/13/15/18/24/32`, com
-duas exceções só onde a decisão acontece: `--text-40` (RMS do ponto) e `--text-72` (rotação). Raios
+duas exceções só onde a decisão acontece: `--text-40` (RMS do ponto) e `--text-72` (rotação). As telas de
+alarme e OS usam quatro níveis próprios: `--text-ocorrencia` (24 px, título do detalhe e do aviso),
+`--text-chave` (16 px, dado-chave: estado, máquina e ponto, há quanto tempo, número da OS), `--text-comum`
+(14 px, texto e botões) e `--text-detalhe` (13 px, detalhe técnico, sempre no tom de apoio). Raios
 `--radius-0` e `--radius-2`; `--ease-out` e `--ease-in-out`. As escalas padrão do Tailwind (cores,
 sombras, raios, fontes) são zeradas para que nada fora dos tokens seja usado por engano.
 
@@ -790,6 +799,134 @@ mexido.
 
 Evidências: 16 prints novos em [`docs/evidencias/painel/`](evidencias/painel/) (`ia-modelos`, `ia-alerta`, `ia-os`,
 `ia-diagnostico`; 1920 e 390; grafite e claro), com dado SIMULADO do roteiro de [`ia.md`](ia.md).
+
+## Alarmes e OS como uma ocorrência (01/12/2026)
+
+Os prints de 26/11 mostravam alarme e OS desconectados (um "sem OS" ou "alerta 14" pequenos), a tela de
+alarmes em duas colunas amontoadas, com a mesma ação recomendada repetida e o texto técnico inteiro em todo
+item, informação de decisão em 11 e 12 px, o detalhe do alarme com o essencial do mesmo tamanho que "Versões"
+e 60 % vazio, "Concluir OS" desabilitado sem dizer por quê, alarme novo passando despercebido em outra tela
+e a visão geral vazia com uma máquina só. O redesenho mexeu só no painel: **a API e o contrato não mudaram**,
+nenhuma regra de alarme é recalculada e todos os textos de motivo, estado, prioridade e ação continuam vindo
+da API.
+
+### O que mudou em cada tela
+
+- **Alarmes** (`/alarmes`): uma lista com quatro abas e contador (Ativos, Aguardando reconhecimento, OS
+  abertas, Histórico); os contadores são o `total_elementos` da API. Cada linha tem faixa e selo de estado,
+  "TORNO-01 · ponto B · componente", uma frase curta ("2X fora do normal · pior z do alarme 590,1"), há quanto
+  tempo, prioridade, reconhecimento, a ficha da OS ligada e uma ação primária; o texto técnico e a ação
+  recomendada (quando não há OS) ficam em "Detalhes". Alarmes do mesmo ponto abertos no mesmo intervalo
+  aparecem agrupados ("3 medidas"). Filtros numa barra (prioridade, ponto, máquina, período) com "limpar
+  filtros"; lista vazia diz quando o último alarme voltou ao normal. A duração do aviso de alarme novo se
+  escolhe no topo desta tela.
+- **Detalhe do alarme** (`/alarmes/:id`): resumo no topo (selo grande, máquina e ponto, componente, desde
+  quando, prioridade, reconhecimento, ficha da OS e "Segure para reconhecer"); a ação recomendada em destaque
+  logo abaixo; "Por que disparou" em palavras com o número exato ao lado; a linha do tempo da ocorrência; o
+  gráfico da medida no período do alarme. Versões, histórico completo e segunda opinião do modelo ficam em
+  "Detalhes técnicos", recolhidos.
+- **OS** (aba "OS abertas" e `/ordens/:id`): a linha tem o mesmo padrão (número, estado, máquina e ponto,
+  alarme de origem com o estado dele agora, há quanto tempo, responsável, severidade em palavras com o número
+  em z·s e o "?"). O detalhe tem o mesmo topo do alarme, a ação recomendada, a mesma linha do tempo e o
+  retorno do técnico em dois botões de escolha de 56 px; "Concluir OS" desabilitado diz "Para concluir, falta:
+  escolha confirmada ou rejeitada".
+- **Visão geral** (`/`): no topo, alarmes ativos, aguardando reconhecimento, OS abertas e máquinas fora do
+  normal (com alarme de máquina ativo), cada um levando à aba certa; a linha da máquina ficou mais alta, com
+  sparklines de 44 px; embaixo, até cinco ocorrências ativas com as mesmas linhas da tela de alarmes.
+- **Qualquer tela**: o aviso de alarme novo e, na barra do topo, o indicador "N alarmes não reconhecidos"
+  enquanto houver algum.
+
+### Componentes
+
+| Onde | O quê |
+|---|---|
+| `componentes/alarmes/SeloDeEstado.tsx`, `formasDoSelo.ts` | selo único de alarme e OS (forma, texto e, só no desvio, cor) e a faixa de estado à esquerda das linhas e do topo |
+| `LinhaDeAlarme.tsx` | linha de alarme e o grupo de alarmes do mesmo acontecimento |
+| `LinhaDeOs.tsx`, `FormularioDeConclusao.tsx`, `Severidade.tsx` | linha de OS, conclusão com escolhas de 56 px, severidade traduzida |
+| `Vinculos.tsx` | fichas clicáveis: do alarme para a OS (número e estado) e da OS para o alarme (ponto, medida, estado) |
+| `LinhaDoTempo.tsx` | a história da ocorrência, a mesma no alarme e na OS |
+| `Cabecalho.tsx`, `GraficoDoAlarme.tsx` | topo do detalhe, ação recomendada, medida no período (o `GraficoTendencia` da tela do ponto) |
+| `BarraDeFiltros.tsx`, `FormularioDeSupressao.tsx` | filtros numa barra; supressão inline (só ADMIN), agora no menu "Mais" |
+| `AvisoDeAlarme.tsx`, `VigiaDeAlarmes.tsx`, `IndicadorDeNaoReconhecidos.tsx` | aviso de alarme novo, quem decide quando ele abre, indicador fixo |
+| `componentes/ui/menu-mais.tsx` | "Mais": as ações secundárias de cada item |
+| `dominio/ocorrencia.ts`, `dominio/aviso.ts` | regras puras: selo, frases, linha do tempo, agrupamento, filtros, fila e critério do aviso |
+| `hooks/useListasDeOcorrencias.ts`, `useVinculos.ts`, `useAcoesDeAlarme.ts` | listas por estado com total, vínculos, ações (iguais em toda tela) |
+
+Formas de estado (o estado se lê sem a cor): alarme = losango · atenção = triângulo · instrumento = hexágono ·
+normalizado = anel · suprimido = anel cortado · encerrado = disco · OS aberta = quadrado vazado · assumida =
+quadrado meio cheio · concluída = quadrado com ✓ · cancelada = quadrado com ×. Na linha do tempo, ✓ marca o
+reconhecimento e o balão marca o retorno do técnico.
+
+### Aviso de alarme novo e por que respeita a ISA-18.2
+
+- **Quando abre:** o mesmo critério do push do app e do chat (`CriterioDeAviso` na API): alarme de máquina que
+  entra em ALARME (abrindo já em alarme ou piorando de atenção) e alerta de instrumento. ATENÇÃO e o que nasce
+  durante ensaio de condição viram aviso discreto; suprimido não avisa. Um aviso por alarme: se ele oscila, não
+  avisa de novo. O que já estava na lista quando o painel abriu não vira aviso (fica no indicador).
+- **Anuncia e não reconhece.** O aviso não tem botão de reconhecer e diz "não reconhece o alarme"; reconhecer
+  continua sendo segurar o botão por 1,5 s, na lista ou no detalhe. Fechar o aviso não tira o alarme do
+  indicador do topo nem da aba "Aguardando reconhecimento": o alarme não reconhecido continua anunciado até
+  alguém reconhecer, como a norma pede.
+- **Não rouba o foco.** É um `alertdialog` não modal (`aria-modal="false"`), com título e descrição; aparece
+  sem tirar o foco de quem está digitando; o primeiro Tab leva até ele (no botão "Ver alarme") e, saindo, o foco
+  volta para onde estava. O texto é anunciado por uma região `aria-live` com o que fazer ("Tab para ir ao aviso,
+  Esc para fechar").
+- **Tempo (WCAG 2.2.1 e 2.2.2):** fecha sozinho em 15 s, com o número e a barra de tempo à vista; mouse ou foco
+  em cima pausam; o tempo se ajusta na tela de alarmes (15, 30 ou 60 s, ou "só quando eu fechar"); Esc fecha.
+  Com "reduzir movimento" nada anima e a barra some (o número fica).
+- **Vários seguidos:** uma caixa só, com "1 de 3", "+2 novos" e setas; o que já foi reconhecido em outro lugar
+  sai da fila. Fica logo abaixo da barra do topo, para a navegação e o indicador continuarem à vista.
+- **Como chega:** o vigia consulta os não reconhecidos a cada 5 s (as telas com eventos ao vivo refazem a
+  consulta na hora). Não abre outra conexão de eventos: a API limita a 4 por usuário.
+
+### Normas: o que mudou e por quê
+
+- **ISA-101 (cinza é o normal; cor só no desvio; cor + forma + texto):** a faixa e o selo só ficam coloridos em
+  alarme (vermelho), atenção e instrumento (âmbar). Normalizado, suprimido, encerrado e todos os estados de OS
+  são cinza, cada um com forma própria; a linha do tempo é toda cinza (é passado); a severidade traduzida não
+  tem cor; na visão geral, só o número de alarmes ativos e o de máquinas fora do normal ganham cor, e só quando
+  há alarme ou atenção ativos.
+- **ISA-18.2:** reconhecer segue sendo ato deliberado (segurar), é a ação primária só quando o alarme espera
+  reconhecimento, e num grupo cada alarme tem o próprio botão ("Segure para reconhecer 3X"): segurar reconhece só
+  aquele. O painel não cria, não apaga e não muda prioridade: o agrupamento é só visual e os contadores são os da
+  API. O aviso anuncia e não reconhece (acima).
+- **WCAG 2.2 AA:** nada de decisão abaixo de 14 px; ações de 40 px (44 px no toque) e escolhas de 56 px; o botão
+  desabilitado diz o que falta (`aria-describedby`); o nome acessível das fichas é o próprio texto visível (2.5.3,
+  achado pelo axe e corrigido); foco visível e teclado em tudo, incluindo o menu "Mais" e as abas.
+
+### Escolhas de exibição (sem número novo)
+
+- **Agrupamento:** mesma máquina, ponto, fonte e tipo de uso (ensaio de condição não se mistura), abertos dentro de
+  `rajada_min` da API (10 min), contado a partir do mais novo do grupo. Alerta de instrumento nunca agrupa.
+- **"Por que disparou":** z de 1 para cima vira "N× acima da variação normal" (z é quantos σ da referência a medida
+  está acima do típico). O pior z é do alarme inteiro e a API não diz em qual medida ele aconteceu, por isso a
+  frase não o atribui à medida; depois de voltar ao normal, a frase diz "estava".
+- **Severidade em palavras:** "severidade alta" quando a severidade da OS chega a `ps.os.severidade_limite` (o mesmo
+  limite que sozinho abre uma OS, lido da API); abaixo dele, "abaixo do limite". Não é uma escala nova.
+- **Ação recomendada uma vez:** com OS, aparece a da OS (gravada na abertura); se a do alarme mudou depois, ela fica
+  nos "Detalhes técnicos".
+- **Gráfico do alarme:** de 5 min antes de abrir a 5 min depois de voltar ao normal (ou até agora), no máximo 24 h,
+  sem faixa de referência (o painel não calcula limites).
+
+### Testes
+
+Vitest: 260 testes em 32 arquivos (eram 176 em 20), com testes de componente para o selo, a linha do tempo, o
+vínculo, o agrupamento, o aviso (aparece, fecha sozinho, pausa com mouse e com foco, Esc, fila, não reconhece,
+não rouba o foco, "reduzir movimento") e a mensagem de "Concluir OS". axe (WCAG 2.1 AA) em
+`e2e/acessibilidade-alarmes.spec.ts` (visão geral, máquina, as quatro abas, detalhe do alarme com os detalhes
+técnicos abertos, o aviso aberto, diagnóstico e coleta) e `e2e/acessibilidade-ia.spec.ts`, nos dois temas: 28 de
+28 sem violação séria ou crítica. Os fluxos `e2e/alarmes.spec.ts` e `e2e/demonstracao.spec.ts` passaram a usar as
+abas e a fechar o aviso antes de clicar no topo.
+
+### O que ficaria melhor na API (não mudou)
+
+- `AlertaResposta` com o número e o estado da OS ligada, e `OrdemServicoResposta` com a medida, o nível e o estado
+  do alarme de origem: hoje o painel junta as duas listas e busca pelo id o que falta.
+- Em qual medida aconteceu o pior z do alarme (`pior_metrica`).
+- Filtros de prioridade e de período em `GET /ordens-servico` (hoje o painel filtra as OS carregadas pela
+  prioridade do alarme de origem).
+- Uma rota de resumo com os totais por estado: a tela de alarmes faz 9 consultas (5 estados e 4 status).
+- O evento `alerta` numa conexão por usuário, não por máquina, para o aviso chegar na hora em qualquer tela.
 
 ## Publicação
 

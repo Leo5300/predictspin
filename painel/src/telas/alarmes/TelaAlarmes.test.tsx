@@ -104,7 +104,7 @@ describe('Tela de alarmes: uma lista com abas', () => {
       return linha
     })
     const ficha = await within(comOs).findByRole('link', {
-      name: 'Ordem de serviço OS-2026-0025, assumida',
+      name: 'Ordem de serviço OS-2026-0025 ASSUMIDA',
     })
     expect(ficha).toHaveAttribute('href', '/ordens/25')
     expect(comOs).toHaveTextContent('A ação recomendada está na OS-2026-0025')
@@ -120,7 +120,7 @@ describe('Tela de alarmes: uma lista com abas', () => {
     fireEvent.click(await aba(/^OS abertas/))
     const lista = await screen.findByRole('list', { name: 'Lista de ordens de serviço' })
     const origem = await within(lista).findByRole('link', {
-      name: 'Alarme 63 de origem: ponto B, 2X, alarme',
+      name: 'alarme 63 de origem ponto B · 2X ALARME',
     })
     expect(origem).toHaveAttribute('href', '/alarmes/63')
   })

@@ -127,7 +127,7 @@ describe('Detalhe do alarme', () => {
     })
     montarComRotas(() => <TelaDetalheAlerta id={63} />)
     expect(
-      await screen.findByRole('link', { name: 'Ordem de serviço OS-2026-0025, assumida' }),
+      await screen.findByRole('link', { name: 'Ordem de serviço OS-2026-0025 ASSUMIDA' }),
     ).toHaveAttribute('href', '/ordens/25')
     const acao = await screen.findByRole('region', { name: 'Ação recomendada' })
     expect(acao).toHaveTextContent('Ação gravada na abertura da OS.')

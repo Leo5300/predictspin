@@ -141,7 +141,8 @@ export function AvisoDeAlarme({
   const novos = total - 1
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-2 z-[60] flex justify-center px-2">
+    // logo abaixo da barra do topo: a navegação e o indicador de não reconhecidos continuam à vista
+    <div className="pointer-events-none fixed inset-x-0 top-12 z-[60] flex justify-center px-2">
       <div
         ref={caixa}
         role="alertdialog"
@@ -152,7 +153,7 @@ export function AvisoDeAlarme({
         data-alarme={alarme.id}
         data-pausado={pausado || undefined}
         className={cn(
-          'pointer-events-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-2xl overflow-hidden border-2 border-linha-forte bg-modulo text-texto',
+          'pointer-events-auto flex max-h-[calc(100dvh-3.5rem)] w-full max-w-2xl overflow-hidden border-2 border-linha-forte bg-modulo text-texto',
           'motion-safe:animate-[entrar-pagina_160ms_var(--ease-out)_both]',
         )}
       >

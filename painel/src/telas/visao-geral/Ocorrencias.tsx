@@ -98,10 +98,9 @@ export function FaixaDeResumo({ listas }: { listas: ListasDeOcorrencias }) {
               to="/alarmes"
               search={{ aba: item.aba }}
               data-testid={`resumo-${item.rotulo}`}
-              aria-label={`${item.valor ?? 'carregando'} ${item.rotulo.toLowerCase()}: abrir na tela de alarmes`}
               className="flex min-h-24 flex-1 flex-col justify-between gap-1 px-4 py-3 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-rebaixo"
             >
-              <span className="rotulo">{item.rotulo}</span>
+              <span className="rotulo">{item.rotulo}</span>{' '}
               <span className="flex items-center gap-2">
                 {item.estado && item.valor ? (
                   <FormaDoSelo estado={item.estado} className={cn('size-5', COR[item.estado])} />
@@ -114,7 +113,7 @@ export function FaixaDeResumo({ listas }: { listas: ListasDeOcorrencias }) {
                 >
                   {item.valor ?? '—'}
                 </span>
-              </span>
+              </span>{' '}
               <span className="text-detalhe text-apoio">{item.detalhe}</span>
             </Link>
           </li>
