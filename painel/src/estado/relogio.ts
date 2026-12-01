@@ -41,6 +41,15 @@ export function useSegundo(): Instante {
   return useSyncExternalStore(assinar, () => instante)
 }
 
+/**
+ * O relógio de parede arredondado a um passo: para listas que mostram "há quanto tempo" sem redesenhar
+ * tudo a cada segundo.
+ */
+export function useAgora(passoS: number): number {
+  const passoMs = passoS * 1000
+  return useSyncExternalStore(assinar, () => Math.floor(instante.epocaMs / passoMs) * passoMs)
+}
+
 /** Relógio de parede, para manipuladores de evento (fora do render). */
 export function agoraMs(): number {
   return Date.now()

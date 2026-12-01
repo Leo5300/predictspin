@@ -249,6 +249,20 @@ const alarme = (
   opiniao_recente: null,
 })
 
+/** Relógio fixo dos exemplos de alarme, para o "há quanto tempo" não mudar a cada abertura. */
+export const AGORA_EXEMPLO_MS = Date.parse('2026-11-12T10:40:00Z')
+
+const PRINCIPAL_DO_GRUPO = alarme(7, 'ativo_nao_reconhecido', 'alarme')
+export const GRUPO_EXEMPLO = {
+  chave: 'exemplo',
+  principal: PRINCIPAL_DO_GRUPO,
+  membros: [
+    PRINCIPAL_DO_GRUPO,
+    { ...alarme(8, 'ativo_nao_reconhecido', 'atencao'), metrica: 'o2x' },
+    { ...alarme(9, 'normalizado_nao_reconhecido', 'atencao'), metrica: 'rms_g' },
+  ],
+}
+
 export const ALARMES_EXEMPLO: Alarme[] = [
   alarme(1, 'ativo_nao_reconhecido', 'alarme'),
   alarme(2, 'ativo_nao_reconhecido', 'atencao', 'maquina', 'avanco_excessivo'),

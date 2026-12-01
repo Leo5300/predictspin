@@ -1,116 +1,249 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { Tabs } from '@base-ui/react/tabs'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState, type ReactNode } from 'react'
 
-import {
-  assumirOrdem,
-  cancelarSupressao,
-  chavesAlarmes,
-  concluirOrdem,
-  consultaAlarmes,
-  consultaOrdensDeServico,
-  reconhecerAlarme,
-  suprimirAlarme,
-  type Alarme,
-  type CondicaoEncontrada,
-  type RetornoTecnico,
-} from '@/api/adaptadores/alarmes'
-import { consultaMaquinas } from '@/api/consultas'
-import { mensagemDoErro } from '@/api/erros'
-import { useSessao } from '@/api/sessao'
-import { LinhaAlarme, LinhaOrdemServico } from '@/componentes/alarmes/LinhasDeAlarme'
+import type { Alarme, FiltrosDaApi, OrdemServico } from '@/api/adaptadores/alarmes'
+import { consultaLimites } from '@/api/adaptadores/referencia'
+import { consultaMaquinas, consultaPontos } from '@/api/consultas'
+import { BarraDeFiltros } from '@/componentes/alarmes/BarraDeFiltros'
+import { GrupoDeAlarmes } from '@/componentes/alarmes/LinhaDeAlarme'
+import { LinhaOrdemServico } from '@/componentes/alarmes/LinhasDeAlarme'
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '@/componentes/instrumento/Estados'
-import { Modulo, Painel } from '@/componentes/instrumento/Modulo'
+import { Painel } from '@/componentes/instrumento/Modulo'
 import { SeloSim } from '@/componentes/instrumento/SeloSim'
+import { Button } from '@/componentes/ui/button'
 import { Explica } from '@/componentes/ui/explica'
-import { ToggleGroup, ToggleGroupItem } from '@/componentes/ui/toggle-group'
+import {
+  ABAS,
+  agruparAlarmes,
+  haQuantoTempo,
+  inicioDoPeriodo,
+  naOrdemDaLista,
+  ROTULO_DA_ABA,
+  SEM_FILTROS,
+  temFiltro,
+  ultimaVoltaAoNormal,
+  type Aba,
+  type Filtros,
+} from '@/dominio/ocorrencia'
 import { useFonte } from '@/estado/preferencias'
+import { useAgora } from '@/estado/relogio'
+import { useAcoesDeAlarme } from '@/hooks/useAcoesDeAlarme'
 import { useAlarmesAoVivo } from '@/hooks/useAlarmesAoVivo'
+import { useListasDeOcorrencias } from '@/hooks/useListasDeOcorrencias'
 import { useAlarmesDasOrdens, useOrdensDosAlarmes } from '@/hooks/useVinculos'
-
-type FiltroEstado = 'abertos' | 'todos'
-type FiltroPrioridade = 'todas' | 'alta' | 'baixa'
-
-const EM_ABERTO: ReadonlySet<Alarme['estado']> = new Set([
-  'ativo_nao_reconhecido',
-  'ativo_reconhecido',
-  'normalizado_nao_reconhecido',
-  'suprimido',
-])
+import { cn } from '@/lib/utils'
 
 /**
- * Alarmes (ISA-18.2) e ordens de serviço, ao vivo pelo evento "alerta" e "os" da máquina. Real e
- * simulado nunca se misturam: a fonte é a da barra superior. Reconhecer: qualquer usuário, segurando o
- * botão. Suprimir: só ADMIN, com motivo e prazo. Assumir e concluir OS: ADMIN e TECNICO.
+ * Alarmes (ISA-18.2) e ordens de serviço numa lista só, em quatro abas com contador: ativos, aguardando
+ * reconhecimento, OS abertas e histórico. Real e simulado nunca se misturam: a fonte é a da barra
+ * superior. A tela não cria, não apaga e não muda prioridade de nada; reconhecer é segurar o botão.
  */
-export function TelaAlarmes() {
+export function TelaAlarmes({ aba, aoTrocarAba }: { aba: Aba; aoTrocarAba: (aba: Aba) => void }) {
   const simulado = useFonte() === 'simulado'
-  const sessao = useSessao()
-  const papel = sessao.fase === 'autenticada' ? sessao.usuario.papel : null
-  const cliente = useQueryClient()
+  const [filtros, setFiltros] = useState<Filtros>(SEM_FILTROS)
+  const agoraMs = useAgora(5)
+  const de = inicioDoPeriodo(filtros.periodo, useAgora(300))
+  const limites = useQuery(consultaLimites()).data
   const maquinas = useQuery(consultaMaquinas())
-  useAlarmesAoVivo(maquinas.data?.conteudo[0]?.id, simulado)
-  const alarmes = useQuery(consultaAlarmes(simulado))
-  const ordens = useQuery(consultaOrdensDeServico(simulado))
-  const [filtroEstado, setFiltroEstado] = useState<FiltroEstado>('abertos')
-  const [filtroPrioridade, setFiltroPrioridade] = useState<FiltroPrioridade>('todas')
-  const [filtroPonto, setFiltroPonto] = useState<string>('todos')
+  const listaDeMaquinas = maquinas.data?.conteudo ?? []
+  const maquinaDosPontos = filtros.maquinaId ?? listaDeMaquinas[0]?.id
+  const pontos = useQuery({
+    ...consultaPontos(maquinaDosPontos ?? 0),
+    enabled: maquinaDosPontos !== undefined,
+  })
+  useAlarmesAoVivo(maquinaDosPontos, simulado)
+  const acoes = useAcoesDeAlarme()
+
+  const filtrosDaApi: FiltrosDaApi = {
+    maquina_id: filtros.maquinaId ?? undefined,
+    ponto: filtros.ponto === 'todos' ? undefined : filtros.ponto,
+    prioridade: filtros.prioridade === 'todas' ? undefined : filtros.prioridade,
+    de,
+  }
+  const listas = useListasDeOcorrencias(simulado, filtrosDaApi)
+  // os vínculos usam as listas sem filtro (sem filtro ativo, são as mesmas consultas)
+  const base = useListasDeOcorrencias(simulado)
+  const prontos = base.alarmesProntos && base.ordensProntas
+  const ordensPorId = useOrdensDosAlarmes(listas.todosOsAlarmes, base.todasAsOrdens, prontos)
+  const alarmesPorId = useAlarmesDasOrdens(listas.todasAsOrdens, base.todosOsAlarmes, prontos)
 
   useEffect(() => {
     document.title = 'Alarmes · PredictSpin'
   }, [])
 
-  const refazer = () => {
-    void cliente.invalidateQueries({ queryKey: chavesAlarmes.alarmes(simulado) })
-    void cliente.invalidateQueries({ queryKey: chavesAlarmes.ordens(simulado) })
-  }
-  const aoErrar = (erro: unknown) => toast(mensagemDoErro(erro))
-  const reconhecer = useMutation({
-    mutationFn: reconhecerAlarme,
-    onSuccess: refazer,
-    onError: aoErrar,
-  })
-  const suprimir = useMutation({
-    mutationFn: (p: { id: number; motivo: string; minutos: number }) =>
-      suprimirAlarme(p.id, p.motivo, p.minutos),
-    onSuccess: refazer,
-    onError: aoErrar,
-  })
-  const cancelar = useMutation({
-    mutationFn: cancelarSupressao,
-    onSuccess: refazer,
-    onError: aoErrar,
-  })
-  const assumir = useMutation({ mutationFn: assumirOrdem, onSuccess: refazer, onError: aoErrar })
-  const concluir = useMutation({
-    mutationFn: (p: {
-      id: number
-      retorno: RetornoTecnico
-      comentario: string
-      condicao?: CondicaoEncontrada
-    }) => concluirOrdem(p.id, p.retorno, p.comentario, p.condicao),
-    onSuccess: refazer,
-    onError: aoErrar,
-  })
+  // a rota de OS não filtra prioridade nem período: a prioridade é a do alarme de origem
+  const filtrarOrdens = (lista: readonly OrdemServico[]) =>
+    lista
+      .filter(
+        (o) =>
+          (filtros.prioridade === 'todas' ||
+            alarmesPorId.get(o.alerta_id ?? -1)?.prioridade === filtros.prioridade) &&
+          (!de || Date.parse(o.aberta_em) >= Date.parse(de)),
+      )
+      .sort((a, b) => Date.parse(b.aberta_em) - Date.parse(a.aberta_em))
 
-  const pontos = useMemo(
-    () => [...new Set((alarmes.data?.conteudo ?? []).map((a) => a.ponto))].sort(),
-    [alarmes.data],
+  const { alarmes, ordens } = listas
+  const ativos = [...alarmes.ativo_nao_reconhecido.itens, ...alarmes.ativo_reconhecido.itens].sort(
+    naOrdemDaLista,
   )
-  const visiveis = (alarmes.data?.conteudo ?? []).filter(
-    (a) =>
-      (filtroEstado === 'todos' || EM_ABERTO.has(a.estado)) &&
-      (filtroPrioridade === 'todas' || a.prioridade === filtroPrioridade) &&
-      (filtroPonto === 'todos' || a.ponto === filtroPonto),
+  const aguardando = [
+    ...alarmes.ativo_nao_reconhecido.itens,
+    ...alarmes.normalizado_nao_reconhecido.itens,
+  ].sort(naOrdemDaLista)
+  const ordensEmAberto = filtrarOrdens([...ordens.aberta.itens, ...ordens.em_andamento.itens])
+  const ordensEncerradas = filtrarOrdens([...ordens.concluida.itens, ...ordens.cancelada.itens])
+  const filtroNaTela = filtros.prioridade !== 'todas' || Boolean(de)
+  const totalDeOs = (lista: readonly OrdemServico[], total: number) =>
+    filtroNaTela ? lista.length : total
+
+  const contadores: Record<Aba, number | null> = {
+    ativos: listas.alarmesProntos
+      ? alarmes.ativo_nao_reconhecido.total + alarmes.ativo_reconhecido.total
+      : null,
+    reconhecer: listas.alarmesProntos
+      ? alarmes.ativo_nao_reconhecido.total + alarmes.normalizado_nao_reconhecido.total
+      : null,
+    os: listas.ordensProntas
+      ? totalDeOs(ordensEmAberto, ordens.aberta.total + ordens.em_andamento.total)
+      : null,
+    historico:
+      listas.alarmesProntos && listas.ordensProntas
+        ? alarmes.encerrado.total +
+          totalDeOs(ordensEncerradas, ordens.concluida.total + ordens.cancelada.total)
+        : null,
+  }
+
+  const linhasDeAlarme = (lista: readonly Alarme[], rotulo: string) => (
+    <ul aria-label={rotulo}>
+      {agruparAlarmes(lista, limites?.alarme.rajada_min).map((grupo) => (
+        <GrupoDeAlarmes
+          key={grupo.chave}
+          grupo={grupo}
+          ordens={ordensPorId}
+          agoraMs={agoraMs}
+          aoReconhecer={acoes.aoReconhecer}
+          aoSuprimir={acoes.aoSuprimir}
+          aoCancelarSupressao={acoes.aoCancelarSupressao}
+        />
+      ))}
+    </ul>
   )
-  const podeAgirNaOs = papel === 'ADMIN' || papel === 'TECNICO'
-  const prontas = alarmes.isSuccess && ordens.isSuccess
-  const ordensPorId = useOrdensDosAlarmes(visiveis, ordens.data?.conteudo ?? [], prontas)
-  const alarmesPorId = useAlarmesDasOrdens(
-    ordens.data?.conteudo ?? [],
-    alarmes.data?.conteudo ?? [],
-    prontas,
+
+  const linhasDeOs = (lista: readonly OrdemServico[], rotulo: string) => (
+    <ul aria-label={rotulo}>
+      {lista.map((o) => (
+        <LinhaOrdemServico
+          key={o.id}
+          ordem={o}
+          alarme={o.alerta_id ? alarmesPorId.get(o.alerta_id) : undefined}
+          aoAssumir={acoes.aoAssumir}
+          aoConcluir={acoes.aoConcluir}
+        />
+      ))}
+    </ul>
   )
+
+  const limpar = temFiltro(filtros) ? (
+    <Button size="acao" onClick={() => setFiltros(SEM_FILTROS)}>
+      Limpar filtros
+    </Button>
+  ) : undefined
+
+  const ultimaNormal = ultimaVoltaAoNormal([
+    ...alarmes.normalizado_nao_reconhecido.itens,
+    ...alarmes.encerrado.itens,
+  ])
+  const ultimaConclusao = ordensEncerradas
+    .map((o) => o.concluida_em)
+    .filter((c): c is string => Boolean(c))
+    .sort()
+    .at(-1)
+
+  const conteudo: Record<Aba, () => ReactNode> = {
+    ativos: () => (
+      <>
+        {ativos.length === 0 ? (
+          <EstadoVazio
+            titulo={
+              temFiltro(filtros) ? 'Nenhum alarme ativo com estes filtros.' : 'Nenhum alarme ativo.'
+            }
+            acao={limpar}
+          >
+            {ultimaNormal
+              ? `Último voltou ao normal há ${haQuantoTempo(ultimaNormal, agoraMs) ?? ''}.`
+              : 'Sem referência calculada, a API não chama nada de atenção ou alarme. Com referência, cada ponto que sair do normal por tempo suficiente aparece aqui.'}
+          </EstadoVazio>
+        ) : (
+          linhasDeAlarme(ativos, 'Lista de alarmes')
+        )}
+        <Truncada lista={alarmes.ativo_nao_reconhecido} />
+        <Truncada lista={alarmes.ativo_reconhecido} />
+        {alarmes.suprimido.total > 0 ? (
+          <Secao titulo="Suprimidos" total={alarmes.suprimido.total}>
+            {linhasDeAlarme(alarmes.suprimido.itens, 'Lista de alarmes suprimidos')}
+          </Secao>
+        ) : null}
+      </>
+    ),
+    reconhecer: () => (
+      <>
+        {aguardando.length === 0 ? (
+          <EstadoVazio titulo="Nada esperando reconhecimento." acao={limpar}>
+            Reconhecer é dizer que o alarme foi visto; não conserta nem apaga nada.
+          </EstadoVazio>
+        ) : (
+          linhasDeAlarme(aguardando, 'Lista de alarmes')
+        )}
+        <Truncada lista={alarmes.ativo_nao_reconhecido} />
+        <Truncada lista={alarmes.normalizado_nao_reconhecido} />
+      </>
+    ),
+    os: () => (
+      <>
+        {ordensEmAberto.length === 0 ? (
+          <EstadoVazio titulo="Nenhuma OS aberta." acao={limpar}>
+            {ultimaConclusao
+              ? `A última foi concluída há ${haQuantoTempo(ultimaConclusao, agoraMs) ?? ''}. `
+              : ''}
+            A OS abre sozinha quando um alarme de máquina fica ligado por tempo seguido ou quando a
+            severidade acumulada do ponto passa do limite.
+          </EstadoVazio>
+        ) : (
+          linhasDeOs(ordensEmAberto, 'Lista de ordens de serviço')
+        )}
+        <Truncada lista={ordens.aberta} nome="OS abertas" />
+        <Truncada lista={ordens.em_andamento} nome="OS assumidas" />
+      </>
+    ),
+    historico: () =>
+      alarmes.encerrado.itens.length === 0 && ordensEncerradas.length === 0 ? (
+        <EstadoVazio titulo="Nada no histórico." acao={limpar}>
+          Alarmes encerrados e ordens de serviço concluídas aparecem aqui.
+        </EstadoVazio>
+      ) : (
+        <>
+          <Secao titulo="Alarmes encerrados" total={alarmes.encerrado.total} primeira>
+            {linhasDeAlarme(alarmes.encerrado.itens, 'Lista de alarmes')}
+            <Truncada lista={alarmes.encerrado} />
+          </Secao>
+          <Secao
+            titulo="Ordens de serviço concluídas"
+            total={totalDeOs(ordensEncerradas, ordens.concluida.total + ordens.cancelada.total)}
+          >
+            {linhasDeOs(ordensEncerradas, 'Lista de ordens de serviço concluídas')}
+            <Truncada lista={ordens.concluida} nome="OS concluídas" />
+          </Secao>
+        </>
+      ),
+  }
+
+  const carregando =
+    aba === 'os'
+      ? !listas.ordensProntas
+      : aba === 'historico'
+        ? !listas.alarmesProntos || !listas.ordensProntas
+        : !listas.alarmesProntos
 
   return (
     <div className="flex flex-col gap-3">
@@ -118,111 +251,101 @@ export function TelaAlarmes() {
         <h1 className="text-24 font-semibold">Alarmes e ordens de serviço</h1>
         {simulado ? <SeloSim /> : null}
       </header>
-      <Painel className="lg:grid-cols-[3fr_2fr]">
-        <Modulo
-          rotulo="Alarmes"
-          semRecuo
-          acoes={
-            <span className="flex items-center gap-1">
+      <Painel>
+        <Tabs.Root
+          value={aba}
+          onValueChange={(valor) => aoTrocarAba(valor as Aba)}
+          className="@container min-w-0 bg-modulo"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-linha-forte">
+            <Tabs.List aria-label="Ocorrências" className="flex flex-wrap">
+              {ABAS.map((a) => (
+                <Tabs.Tab
+                  key={a}
+                  value={a}
+                  className={cn(
+                    'flex min-h-12 cursor-default items-center gap-2 border-r border-b-2 border-linha border-b-transparent px-4 text-chave text-apoio select-none',
+                    'data-active:border-b-texto data-active:bg-rebaixo data-active:font-semibold data-active:text-texto',
+                    '[@media(hover:hover)_and_(pointer:fine)]:hover:text-texto',
+                  )}
+                >
+                  {ROTULO_DA_ABA[a]}
+                  <span
+                    data-testid={`contador-${a}`}
+                    className="valor min-w-7 border border-linha-forte px-1 text-center text-comum font-semibold text-texto"
+                  >
+                    {contadores[a] ?? '—'}
+                  </span>
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+            <span className="flex items-center gap-2 px-3 py-2">
               <Explica chave="atencao_alarme" />
               <Explica chave="reconhecer" />
               <Explica chave="suprimido" />
             </span>
-          }
-        >
-          <div className="flex flex-wrap items-center gap-2 border-b border-linha px-3 py-2">
-            <ToggleGroup
-              aria-label="Estado"
-              value={[filtroEstado]}
-              onValueChange={(v) => v[0] && setFiltroEstado(v[0] as FiltroEstado)}
-            >
-              <ToggleGroupItem value="abertos">Em aberto</ToggleGroupItem>
-              <ToggleGroupItem value="todos">Todos</ToggleGroupItem>
-            </ToggleGroup>
-            <ToggleGroup
-              aria-label="Prioridade"
-              value={[filtroPrioridade]}
-              onValueChange={(v) => v[0] && setFiltroPrioridade(v[0] as FiltroPrioridade)}
-            >
-              <ToggleGroupItem value="todas">Toda prioridade</ToggleGroupItem>
-              <ToggleGroupItem value="alta">Alta</ToggleGroupItem>
-              <ToggleGroupItem value="baixa">Baixa</ToggleGroupItem>
-            </ToggleGroup>
-            <label className="flex items-center gap-1.5 text-13 text-apoio">
-              Ponto
-              <select
-                value={filtroPonto}
-                onChange={(e) => setFiltroPonto(e.target.value)}
-                className="h-8 border border-linha-forte bg-modulo px-2 text-13 text-texto"
-              >
-                <option value="todos">todos</option>
-                {pontos.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </label>
           </div>
-          {alarmes.isPending ? (
-            <EstadoCarregando />
-          ) : alarmes.isError ? (
-            <EstadoErro erro={alarmes.error} />
-          ) : visiveis.length === 0 ? (
-            <EstadoVazio titulo="Nenhum alarme com estes filtros.">
-              Sem referência calculada, a API não chama nada de atenção ou alarme. Com referência,
-              cada ponto que sair do normal por tempo suficiente aparece aqui, com a ação
-              recomendada.
-            </EstadoVazio>
-          ) : (
-            <ul aria-label="Lista de alarmes">
-              {visiveis.map((a) => (
-                <LinhaAlarme
-                  key={a.id}
-                  alarme={a}
-                  ordem={a.ordem_servico_id ? ordensPorId.get(a.ordem_servico_id) : undefined}
-                  aoReconhecer={(id) => reconhecer.mutate(id)}
-                  aoSuprimir={
-                    papel === 'ADMIN'
-                      ? (id, motivo, minutos) => suprimir.mutate({ id, motivo, minutos })
-                      : undefined
-                  }
-                  aoCancelarSupressao={papel === 'ADMIN' ? (id) => cancelar.mutate(id) : undefined}
-                />
-              ))}
-            </ul>
-          )}
-        </Modulo>
-        <Modulo rotulo="Ordens de serviço" semRecuo>
-          {ordens.isPending ? (
-            <EstadoCarregando />
-          ) : ordens.isError ? (
-            <EstadoErro erro={ordens.error} />
-          ) : ordens.data.conteudo.length === 0 ? (
-            <EstadoVazio titulo="Nenhuma ordem de serviço.">
-              A OS abre sozinha quando um alarme de máquina fica ligado por tempo seguido ou quando
-              a severidade acumulada do ponto passa do limite.
-            </EstadoVazio>
-          ) : (
-            <ul aria-label="Lista de ordens de serviço">
-              {ordens.data.conteudo.map((o) => (
-                <LinhaOrdemServico
-                  key={o.id}
-                  ordem={o}
-                  alarme={o.alerta_id ? alarmesPorId.get(o.alerta_id) : undefined}
-                  aoAssumir={podeAgirNaOs ? (id) => assumir.mutate(id) : undefined}
-                  aoConcluir={
-                    podeAgirNaOs
-                      ? (id, retorno, comentario, condicao) =>
-                          concluir.mutate({ id, retorno, comentario, condicao })
-                      : undefined
-                  }
-                />
-              ))}
-            </ul>
-          )}
-        </Modulo>
+          <BarraDeFiltros
+            filtros={filtros}
+            aoMudar={setFiltros}
+            maquinas={listaDeMaquinas}
+            pontos={(pontos.data ?? []).filter((p) => p.ativo).map((p) => p.codigo)}
+          />
+          <Tabs.Panel value={aba}>
+            {listas.erro ? (
+              <EstadoErro erro={listas.erro} />
+            ) : carregando ? (
+              <EstadoCarregando />
+            ) : (
+              conteudo[aba]()
+            )}
+          </Tabs.Panel>
+        </Tabs.Root>
       </Painel>
     </div>
+  )
+}
+
+function Secao({
+  titulo,
+  total,
+  primeira = false,
+  children,
+}: {
+  titulo: string
+  total: number
+  primeira?: boolean
+  children: ReactNode
+}) {
+  return (
+    <section aria-label={titulo}>
+      <h2
+        className={cn(
+          'rotulo flex items-center gap-2 border-b border-linha bg-rebaixo px-3 py-2',
+          !primeira && 'border-t border-t-linha-forte',
+        )}
+      >
+        {titulo}
+        <span className="valor text-texto">{total}</span>
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+/** Avisa quando a lista da API passa do que a tela carrega. */
+function Truncada({
+  lista,
+  nome = 'alarmes',
+}: {
+  lista: { itens: readonly unknown[]; total: number }
+  nome?: string
+}) {
+  if (lista.total <= lista.itens.length) return null
+  return (
+    <p className="border-t border-linha px-3 py-2 text-comum text-apoio">
+      Mostrando os <span className="valor">{lista.itens.length}</span> mais recentes de{' '}
+      <span className="valor">{lista.total}</span> ({nome}).
+    </p>
   )
 }

@@ -5,8 +5,8 @@
  */
 import type { Alarme, AlarmeDetalhe, OrdemServico } from '@/api/adaptadores/alarmes'
 
-import { formatarDataHora } from './formato'
-import { nomeDaClasse } from './modelos'
+import { formatarDataHora, formatarIdade, formatarNumero } from './formato'
+import { nomeDaClasse, ROTULO_MEDIDA } from './modelos'
 
 /** Os estados que o selo único sabe desenhar (alarme e ordem de serviço). */
 export type EstadoDoSelo =
@@ -246,4 +246,213 @@ export function linhaDoTempo(
       .map(([p]) => p),
     mudancasDeNivel: alarme.mudancasDeNivel,
   }
+}
+
+/* ------------------------------------------------------------------ lista: textos e ordem */
+
+export function nomeDaMedida(alarme: Pick<Alarme, 'tipo' | 'metrica'>): string {
+  return alarme.tipo === 'instrumento'
+    ? 'sensor'
+    : (ROTULO_MEDIDA[alarme.metrica] ?? alarme.metrica)
+}
+
+/**
+ * O que aconteceu, em uma frase curta: a medida dominante e o pior z. O pior z é do alarme inteiro (a API
+ * guarda o maior z de todas as atualizações, que pode ter sido de outra medida), por isso o texto não o
+ * atribui à medida.
+ */
+export function fraseCurta(
+  alarme: Pick<Alarme, 'tipo' | 'metrica' | 'pior_z' | 'estado' | 'normalizado_em' | 'explicacao'>,
+): string {
+  if (alarme.tipo === 'instrumento') return alarme.explicacao ?? 'Problema no sensor'
+  const voltou = Boolean(alarme.normalizado_em) || alarme.estado === 'encerrado'
+  const medida = `${nomeDaMedida(alarme)} ${voltou ? 'saiu do normal' : 'fora do normal'}`
+  return typeof alarme.pior_z !== 'number'
+    ? medida
+    : `${medida} · pior z do alarme ${formatarNumero(alarme.pior_z, 1)}`
+}
+
+/** O estado de reconhecimento em palavras (ISA-18.2: reconhecer é "eu vi", não conserta nada). */
+export function textoDoReconhecimento(
+  alarme: Pick<Alarme, 'estado' | 'reconhecido_em' | 'reconhecido_por'>,
+): string {
+  if (aguardaReconhecimento(alarme)) return 'não reconhecido'
+  if (alarme.reconhecido_em)
+    return alarme.reconhecido_por ? `reconhecido por ${alarme.reconhecido_por}` : 'reconhecido'
+  return alarme.estado === 'suprimido' ? 'não reconhecido' : 'sem reconhecimento'
+}
+
+/** Segundos desde um instante da API; nulo se o instante não existe. */
+export function segundosDesde(instante: string | null | undefined, agoraMs: number): number | null {
+  if (!instante) return null
+  const ms = Date.parse(instante)
+  return Number.isNaN(ms) ? null : Math.max(0, (agoraMs - ms) / 1000)
+}
+
+/** Há quanto tempo em palavras curtas ("2 h"); nulo se o instante não existe. */
+export function haQuantoTempo(instante: string | null | undefined, agoraMs: number): string | null {
+  const segundos = segundosDesde(instante, agoraMs)
+  return segundos === null ? null : formatarIdade(segundos)
+}
+
+const PESO_NA_ABA: Record<Alarme['estado'], number> = {
+  ativo_nao_reconhecido: 0,
+  normalizado_nao_reconhecido: 1,
+  ativo_reconhecido: 2,
+  suprimido: 3,
+  encerrado: 4,
+}
+
+/** A ordem da lista, como a da API: o que espera reconhecimento primeiro; depois o mais novo. */
+export function naOrdemDaLista(a: Alarme, b: Alarme): number {
+  return (
+    PESO_NA_ABA[a.estado] - PESO_NA_ABA[b.estado] ||
+    Date.parse(b.criado_em) - Date.parse(a.criado_em) ||
+    b.id - a.id
+  )
+}
+
+/** O instante mais recente em que um alarme voltou ao normal, entre os carregados. */
+export function ultimaVoltaAoNormal(
+  alarmes: readonly Pick<Alarme, 'normalizado_em'>[],
+): string | null {
+  let ultima: string | null = null
+  for (const a of alarmes) {
+    if (a.normalizado_em && (!ultima || Date.parse(a.normalizado_em) > Date.parse(ultima)))
+      ultima = a.normalizado_em
+  }
+  return ultima
+}
+
+/* ------------------------------------------------------------------ agrupamento (só na tela) */
+
+export type GrupoDeAlarmes = {
+  chave: string
+  /** O que aparece na linha do grupo: o de maior peso (e, no empate, o mais novo). */
+  principal: Alarme
+  /** Todos os alarmes do grupo, incluindo o principal, na ordem da lista. */
+  membros: Alarme[]
+}
+
+/** Importância para escolher quem representa o grupo: o que está ativo e mais grave primeiro. */
+function importancia(a: Alarme): number {
+  const nivel = a.nivel === 'alarme' && a.tipo === 'maquina' ? 0 : 1
+  if (a.estado === 'ativo_nao_reconhecido') return nivel
+  if (a.estado === 'ativo_reconhecido') return 2 + nivel
+  if (a.estado === 'normalizado_nao_reconhecido') return 4 + nivel
+  return a.estado === 'suprimido' ? 6 : 7
+}
+
+/**
+ * Junta, só na tela, os alarmes de máquina do mesmo ponto abertos dentro do mesmo intervalo: são o mesmo
+ * acontecimento visto por medidas diferentes. O intervalo é o rajada_min publicado pela API (sem ele, nada
+ * é agrupado) e conta a partir do alarme mais novo do grupo. Alerta de instrumento é problema no sensor e
+ * nunca se junta; ensaio de condição não se mistura com uso normal. Nenhum dado muda: os grupos saem na
+ * ordem em que o primeiro membro aparece na lista.
+ */
+export function agruparAlarmes(
+  alarmes: readonly Alarme[],
+  intervaloMin: number | null | undefined,
+): GrupoDeAlarmes[] {
+  const porNovidade = [...alarmes].sort(
+    (a, b) => Date.parse(b.criado_em) - Date.parse(a.criado_em) || b.id - a.id,
+  )
+  const grupoDe = new Map<number, number>()
+  const ancoras: { chave: string; inicioMs: number }[] = []
+  for (const a of porNovidade) {
+    const chave = [a.maquina_id, a.ponto, a.simulado, a.durante_ensaio_de_condicao].join('|')
+    const criado = Date.parse(a.criado_em)
+    let indice = -1
+    if (a.tipo === 'maquina' && intervaloMin !== null && intervaloMin !== undefined) {
+      indice = ancoras.findIndex(
+        (g) => g.chave === chave && g.inicioMs - criado <= intervaloMin * 60_000,
+      )
+    }
+    if (indice < 0) {
+      indice = ancoras.length
+      // o alerta de instrumento fica com uma chave que ninguém mais usa
+      ancoras.push({
+        chave: a.tipo === 'maquina' ? chave : `instrumento|${a.id}`,
+        inicioMs: criado,
+      })
+    }
+    grupoDe.set(a.id, indice)
+  }
+  const grupos = new Map<number, Alarme[]>()
+  for (const a of alarmes) {
+    const indice = grupoDe.get(a.id) ?? -1
+    const membros = grupos.get(indice)
+    if (membros) membros.push(a)
+    else grupos.set(indice, [a])
+  }
+  return [...grupos.values()].map((membros) => {
+    const principal = membros.reduce((melhor, a) =>
+      (importancia(a) - importancia(melhor) ||
+        Date.parse(melhor.criado_em) - Date.parse(a.criado_em)) < 0
+        ? a
+        : melhor,
+    )
+    return { chave: `grupo-${principal.id}`, principal, membros }
+  })
+}
+
+/** "3 medidas" quando são três medidas diferentes; senão diz quantos alarmes e quantas medidas. */
+export function resumoDasMedidas(membros: readonly Alarme[]): { titulo: string; medidas: string } {
+  const medidas = [...new Set(membros.map(nomeDaMedida))]
+  const titulo =
+    medidas.length === membros.length
+      ? `${membros.length} medidas`
+      : medidas.length === 1
+        ? `${membros.length} alarmes da mesma medida`
+        : `${membros.length} alarmes, ${medidas.length} medidas`
+  return { titulo, medidas: medidas.join(', ') }
+}
+
+/* ------------------------------------------------------------------ abas e filtros */
+
+export const ABAS = ['ativos', 'reconhecer', 'os', 'historico'] as const
+export type Aba = (typeof ABAS)[number]
+
+export const ROTULO_DA_ABA: Record<Aba, string> = {
+  ativos: 'Ativos',
+  reconhecer: 'Aguardando reconhecimento',
+  os: 'OS abertas',
+  historico: 'Histórico',
+}
+
+export const PERIODOS_DE_FILTRO = [
+  { chave: 'tudo', rotulo: 'todo o período', minutos: null },
+  { chave: '1h', rotulo: 'última 1 h', minutos: 60 },
+  { chave: '24h', rotulo: 'últimas 24 h', minutos: 24 * 60 },
+  { chave: '7d', rotulo: 'últimos 7 dias', minutos: 7 * 24 * 60 },
+  { chave: '30d', rotulo: 'últimos 30 dias', minutos: 30 * 24 * 60 },
+] as const
+export type PeriodoDeFiltro = (typeof PERIODOS_DE_FILTRO)[number]['chave']
+
+export type Filtros = {
+  prioridade: 'todas' | 'alta' | 'baixa'
+  ponto: string
+  maquinaId: number | null
+  periodo: PeriodoDeFiltro
+}
+
+export const SEM_FILTROS: Filtros = {
+  prioridade: 'todas',
+  ponto: 'todos',
+  maquinaId: null,
+  periodo: 'tudo',
+}
+
+export function temFiltro(f: Filtros): boolean {
+  return (
+    f.prioridade !== 'todas' || f.ponto !== 'todos' || f.maquinaId !== null || f.periodo !== 'tudo'
+  )
+}
+
+/** Início do período filtrado, arredondado a 5 min (a consulta não muda a cada segundo). */
+export function inicioDoPeriodo(periodo: PeriodoDeFiltro, agoraMs: number): string | undefined {
+  const minutos = PERIODOS_DE_FILTRO.find((p) => p.chave === periodo)?.minutos
+  if (!minutos) return undefined
+  const passo = 5 * 60_000
+  return new Date(Math.floor(agoraMs / passo) * passo - minutos * 60_000).toISOString()
 }

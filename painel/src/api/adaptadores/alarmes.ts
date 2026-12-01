@@ -24,12 +24,50 @@ export const chavesAlarmes = {
 /** Quantos itens a tela mostra de uma vez (não reconhecidos e em aberto vêm primeiro). */
 const TAMANHO = 100
 
-export function consultaAlarmes(simulado: boolean) {
+/** Filtros que a própria API aplica (assim o contador vale para o total, não só para a página). */
+export type FiltrosDaApi = {
+  maquina_id?: number
+  ponto?: string
+  prioridade?: Alarme['prioridade']
+  /** Início do período (criado_em), ISO. */
+  de?: string
+}
+
+/**
+ * Os alarmes de um estado. A chave começa por ['alarmes', simulado], então os eventos ao vivo e as ações
+ * refazem todas as listas de uma vez.
+ */
+export function consultaAlarmesPorEstado(
+  simulado: boolean,
+  estado: EstadoAlarme,
+  filtros: FiltrosDaApi = {},
+) {
   return queryOptions({
-    queryKey: chavesAlarmes.alarmes(simulado),
+    queryKey: [...chavesAlarmes.alarmes(simulado), estado, filtros] as const,
     queryFn: ({ signal }) =>
       exigir(
-        api.GET('/api/v1/alertas', { params: { query: { simulado, size: TAMANHO } }, signal }),
+        api.GET('/api/v1/alertas', {
+          params: { query: { ...filtros, simulado, estado, size: TAMANHO } },
+          signal,
+        }),
+      ),
+  })
+}
+
+/** As OS de um status (a rota de OS aceita máquina e ponto; prioridade e período são da tela). */
+export function consultaOrdensPorStatus(
+  simulado: boolean,
+  status: OrdemServico['status'],
+  filtros: Pick<FiltrosDaApi, 'maquina_id' | 'ponto'> = {},
+) {
+  return queryOptions({
+    queryKey: [...chavesAlarmes.ordens(simulado), status, filtros] as const,
+    queryFn: ({ signal }) =>
+      exigir(
+        api.GET('/api/v1/ordens-servico', {
+          params: { query: { ...filtros, simulado, status, size: TAMANHO } },
+          signal,
+        }),
       ),
   })
 }
@@ -39,19 +77,6 @@ export function consultaAlarme(id: number) {
     queryKey: chavesAlarmes.alarme(id),
     queryFn: ({ signal }) =>
       exigir(api.GET('/api/v1/alertas/{id}', { params: { path: { id } }, signal })),
-  })
-}
-
-export function consultaOrdensDeServico(simulado: boolean) {
-  return queryOptions({
-    queryKey: chavesAlarmes.ordens(simulado),
-    queryFn: ({ signal }) =>
-      exigir(
-        api.GET('/api/v1/ordens-servico', {
-          params: { query: { simulado, size: TAMANHO } },
-          signal,
-        }),
-      ),
   })
 }
 

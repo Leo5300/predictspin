@@ -22,7 +22,7 @@ const toggleVariants = cva(
   {
     variants: {
       variant: { default: '', outline: '' },
-      size: { default: '', sm: 'px-2 text-12', lg: '' },
+      size: { default: '', sm: 'px-2 text-12', lg: '', acao: 'min-h-10 px-4 text-comum' },
     },
     defaultVariants: { variant: 'default', size: 'default' },
   },

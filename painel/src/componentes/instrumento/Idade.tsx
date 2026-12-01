@@ -43,7 +43,7 @@ export function MarcaDeIdade({ frescor: estado, idadeS, className }: Props) {
 }
 
 /** Só o número em fonte de valor; a unidade em texto, separada por espaço fino ("5 s"). */
-function Idade({ idadeS }: { idadeS: number | null }) {
+export function Idade({ idadeS }: { idadeS: number | null }) {
   const texto = formatarIdade(idadeS)
   const separador = texto.lastIndexOf(' ')
   if (separador === -1) return <span className="valor">{texto}</span>

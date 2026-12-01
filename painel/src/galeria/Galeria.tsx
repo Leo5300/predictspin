@@ -12,7 +12,8 @@ import { GraficoTendencia } from '@/componentes/instrumento/GraficoTendencia'
 import { MarcaDeIdade } from '@/componentes/instrumento/Idade'
 import { Leitura } from '@/componentes/instrumento/Leitura'
 import { LeiturasDoPonto } from '@/componentes/instrumento/LeiturasDoPonto'
-import { LinhaAlarme, LinhaOrdemServico } from '@/componentes/alarmes/LinhasDeAlarme'
+import { GrupoDeAlarmes, LinhaDeAlarme } from '@/componentes/alarmes/LinhaDeAlarme'
+import { LinhaOrdemServico } from '@/componentes/alarmes/LinhasDeAlarme'
 import { MapaOrdens } from '@/componentes/instrumento/MapaOrdens'
 import { Explica } from '@/componentes/ui/explica'
 import { CHAVES_DO_GLOSSARIO, GLOSSARIO } from '@/dominio/glossario'
@@ -36,9 +37,11 @@ import { definirTema, useTema } from '@/estado/preferencias'
 import {
   INTERVALOS_MAPA,
   LINHAS_MAPA_COM_REFERENCIA,
+  AGORA_EXEMPLO_MS,
   ALARMES_EXEMPLO,
   ENSAIOS_MAPA_EXEMPLO,
   EVENTOS_MAPA_EXEMPLO,
+  GRUPO_EXEMPLO,
   LEITURAS_EM_DESVIO,
   MAPA_ABAIXO,
   MAPA_B_FUGINDO,
@@ -425,12 +428,18 @@ export function Galeria() {
             >
               <ul>
                 {ALARMES_EXEMPLO.map((a) => (
-                  <LinhaAlarme
+                  <LinhaDeAlarme
                     key={a.id}
                     alarme={a}
+                    agoraMs={AGORA_EXEMPLO_MS}
                     aoReconhecer={() => setConfirmacoes((n) => n + 1)}
                   />
                 ))}
+                <GrupoDeAlarmes
+                  grupo={GRUPO_EXEMPLO}
+                  ordens={new Map()}
+                  agoraMs={AGORA_EXEMPLO_MS}
+                />
               </ul>
             </Modulo>
             <Modulo rotulo="Ordens de serviço: sem retorno, confirmada, rejeitada" semRecuo>
