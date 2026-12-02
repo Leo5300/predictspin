@@ -10,10 +10,16 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
 import com.fasterxml.jackson.databind.JsonNode;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 import br.senai.predictspin.AlarmeIntegracaoBase;
 
@@ -93,6 +99,28 @@ class ChatIntegracaoTest extends AlarmeIntegracaoBase {
         assertThat(perguntar(token, "Ajuda").get("comando").asText()).isEqualTo("ajuda");
         assertThat(perguntar(token, "ÁLARMES").get("comando").asText()).isEqualTo("alarmes");
         assertThat(perguntar(token, "OS").get("comando").asText()).isEqualTo("os");
+    }
+
+    @Test
+    void oTextoDigitadoNuncaVaiParaOLog() throws Exception {
+        Logger logger = (Logger) LoggerFactory.getLogger("br.senai.predictspin");
+        ListAppender<ILoggingEvent> captura = new ListAppender<>();
+        captura.start();
+        Level nivelAntes = logger.getLevel();
+        logger.setLevel(Level.TRACE);
+        logger.addAppender(captura);
+        try {
+            String token = tokenAdmin();
+            perguntar(token, "/estado palavra-secreta-do-teste");
+            perguntar(token, "texto-solto-que-nao-e-comando");
+        } finally {
+            logger.detachAppender(captura);
+            logger.setLevel(nivelAntes);
+        }
+        String registro = captura.list.stream().map(ILoggingEvent::getFormattedMessage)
+                .collect(java.util.stream.Collectors.joining(" | "));
+        assertThat(registro).contains("Chat: comando=estado", "Chat: comando=nenhum")
+                .doesNotContain("palavra-secreta-do-teste").doesNotContain("texto-solto-que-nao-e-comando");
     }
 
     @Test
