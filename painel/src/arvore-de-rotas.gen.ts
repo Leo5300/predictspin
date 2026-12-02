@@ -13,6 +13,7 @@ import { Route as PainelRouteImport } from './rotas/_painel'
 import { Route as LoginRouteImport } from './rotas/login'
 import { Route as PainelIndexRouteImport } from './rotas/_painel/index'
 import { Route as PainelAlarmesRouteImport } from './rotas/_painel/alarmes'
+import { Route as PainelChatRouteImport } from './rotas/_painel/chat'
 import { Route as PainelDiagnosticoRouteImport } from './rotas/_painel/diagnostico'
 import { Route as PainelAlarmesAlertaIdRouteImport } from './rotas/_painel/alarmes_.$alertaId'
 import { Route as PainelColetaIndexRouteImport } from './rotas/_painel/coleta.index'
@@ -41,6 +42,11 @@ const PainelIndexRoute = PainelIndexRouteImport.update({
 const PainelAlarmesRoute = PainelAlarmesRouteImport.update({
   id: '/alarmes',
   path: '/alarmes',
+  getParentRoute: () => PainelRoute,
+} as any)
+const PainelChatRoute = PainelChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
   getParentRoute: () => PainelRoute,
 } as any)
 const PainelDiagnosticoRoute = PainelDiagnosticoRouteImport.update({
@@ -102,6 +108,7 @@ export interface FileRoutesByFullPath {
   '/': typeof PainelIndexRoute
   '/login': typeof LoginRoute
   '/alarmes': typeof PainelAlarmesRoute
+  '/chat': typeof PainelChatRoute
   '/diagnostico': typeof PainelDiagnosticoRoute
   '/alarmes/$alertaId': typeof PainelAlarmesAlertaIdRoute
   '/coleta/modelos': typeof PainelColetaModelosRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/alarmes': typeof PainelAlarmesRoute
+  '/chat': typeof PainelChatRoute
   '/diagnostico': typeof PainelDiagnosticoRoute
   '/': typeof PainelIndexRoute
   '/alarmes/$alertaId': typeof PainelAlarmesAlertaIdRoute
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/_painel': typeof PainelRouteWithChildren
   '/login': typeof LoginRoute
   '/_painel/alarmes': typeof PainelAlarmesRoute
+  '/_painel/chat': typeof PainelChatRoute
   '/_painel/diagnostico': typeof PainelDiagnosticoRoute
   '/_painel/': typeof PainelIndexRoute
   '/_painel/alarmes_/$alertaId': typeof PainelAlarmesAlertaIdRoute
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/alarmes'
+    | '/chat'
     | '/diagnostico'
     | '/alarmes/$alertaId'
     | '/coleta/modelos'
@@ -165,6 +175,7 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/alarmes'
+    | '/chat'
     | '/diagnostico'
     | '/'
     | '/alarmes/$alertaId'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/_painel'
     | '/login'
     | '/_painel/alarmes'
+    | '/_painel/chat'
     | '/_painel/diagnostico'
     | '/_painel/'
     | '/_painel/alarmes_/$alertaId'
@@ -227,6 +239,13 @@ declare module '@tanstack/react-router' {
       path: '/alarmes'
       fullPath: '/alarmes'
       preLoaderRoute: typeof PainelAlarmesRouteImport
+      parentRoute: typeof PainelRoute
+    }
+    '/_painel/chat': {
+      id: '/_painel/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof PainelChatRouteImport
       parentRoute: typeof PainelRoute
     }
     '/_painel/diagnostico': {
@@ -304,6 +323,7 @@ declare module '@tanstack/react-router' {
 
 interface PainelRouteChildren {
   PainelAlarmesRoute: typeof PainelAlarmesRoute
+  PainelChatRoute: typeof PainelChatRoute
   PainelDiagnosticoRoute: typeof PainelDiagnosticoRoute
   PainelIndexRoute: typeof PainelIndexRoute
   PainelAlarmesAlertaIdRoute: typeof PainelAlarmesAlertaIdRoute
@@ -319,6 +339,7 @@ interface PainelRouteChildren {
 
 const PainelRouteChildren: PainelRouteChildren = {
   PainelAlarmesRoute: PainelAlarmesRoute,
+  PainelChatRoute: PainelChatRoute,
   PainelDiagnosticoRoute: PainelDiagnosticoRoute,
   PainelIndexRoute: PainelIndexRoute,
   PainelAlarmesAlertaIdRoute: PainelAlarmesAlertaIdRoute,

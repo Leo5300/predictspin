@@ -140,6 +140,13 @@ export function PaletaDeComandos({
                 >
                   Alarmes e ordens de serviço
                 </Command.Item>
+                <Command.Item
+                  value="abrir chat consultar estado alarmes"
+                  className={CLASSE_ITEM}
+                  onSelect={() => executar(() => navegar({ to: '/chat' }))}
+                >
+                  Abrir chat
+                </Command.Item>
               </Command.Group>
               {primeira ? (
                 <Command.Group

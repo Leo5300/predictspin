@@ -4,6 +4,7 @@
  * e um teste confere que nada daqui entra no build de produção.
  */
 import type { Alarme, OrdemServico } from '@/api/adaptadores/alarmes'
+import type { RespostaChat } from '@/api/adaptadores/chat'
 import type { IntervaloDoMapa, LinhaDoMapa } from '@/componentes/instrumento/MapaOrdens'
 import type { Referencia } from '@/dominio/estado'
 
@@ -309,3 +310,146 @@ export const ORDENS_EXEMPLO: OrdemServico[] = [
   ordem(13, 'confirmada', 'concluida'),
   ordem(14, 'rejeitada', 'concluida'),
 ]
+
+// ------------------------------------------------------------------ chat
+
+export const BLOCO_BASE = {
+  texto: null,
+  rotulo: null,
+  maquina: null,
+  ponto: null,
+  estado: null,
+  nivel: null,
+  rms_g: null,
+  z_max: null,
+  rotacao_rpm: null,
+  marcha_rpm: null,
+  id: null,
+  numero: null,
+  motivo: null,
+  hora_do_dado: null,
+  ha_segundos: null,
+  simulado: true,
+} as const
+
+/** Resposta de exemplo do /estado: ponto A em atenção, B normal, C sem referência. Valores inventados. */
+export const CHAT_ESTADO_EXEMPLO: RespostaChat = {
+  comando: 'estado',
+  gerado_em: '2026-11-12T10:00:05Z',
+  ha_dado_simulado: true,
+  blocos: [
+    {
+      ...BLOCO_BASE,
+      tipo: 'titulo_maquina',
+      maquina: 'TORNO-01',
+      estado: { texto: 'ATENÇÃO', codigo: 'atencao' },
+    },
+    {
+      ...BLOCO_BASE,
+      tipo: 'rotacao',
+      texto: 'Rotação 1120 rpm · marcha 1120 rpm',
+      rotacao_rpm: 1120,
+      marcha_rpm: 1120,
+    },
+    {
+      ...BLOCO_BASE,
+      tipo: 'ponto',
+      ponto: 'A',
+      estado: { texto: 'ATENÇÃO', codigo: 'atencao' },
+      rms_g: 0.165,
+      z_max: 3.6,
+    },
+    {
+      ...BLOCO_BASE,
+      tipo: 'ponto',
+      ponto: 'B',
+      estado: { texto: 'NORMAL', codigo: 'normal' },
+      rms_g: 0.2,
+      z_max: 0.4,
+    },
+    {
+      ...BLOCO_BASE,
+      tipo: 'ponto',
+      ponto: 'C',
+      estado: { texto: 'SEM REFERÊNCIA', codigo: 'sem_referencia' },
+      rms_g: 0.06,
+    },
+    {
+      ...BLOCO_BASE,
+      tipo: 'idade',
+      texto: 'há 3 s',
+      ha_segundos: 3,
+      hora_do_dado: '2026-11-12T10:00:02Z',
+    },
+  ],
+}
+
+/** Resposta de exemplo do /alarmes: um alarme, um sensor com problema e o aviso de lista cortada. */
+export const CHAT_ALARMES_EXEMPLO: RespostaChat = {
+  comando: 'alarmes',
+  gerado_em: '2026-11-12T10:00:05Z',
+  ha_dado_simulado: true,
+  blocos: [
+    { ...BLOCO_BASE, tipo: 'titulo', texto: 'Alarmes em aberto: 12' },
+    {
+      ...BLOCO_BASE,
+      tipo: 'alarme',
+      id: 66,
+      maquina: 'TORNO-01',
+      ponto: 'A',
+      nivel: { texto: 'ALARME', codigo: 'alarme' },
+      estado: { texto: 'ativo, não reconhecido', codigo: 'ativo_nao_reconhecido' },
+      motivo: 'A·2X 65,7σ acima do típico da marcha 1120',
+      ha_segundos: 95,
+    },
+    {
+      ...BLOCO_BASE,
+      tipo: 'alarme',
+      id: 64,
+      maquina: 'TORNO-01',
+      ponto: 'C',
+      nivel: { texto: 'SENSOR', codigo: 'sensor' },
+      estado: { texto: 'ativo, reconhecido', codigo: 'ativo_reconhecido' },
+      motivo: 'o sensor sumiu do envio há 30 s',
+      ha_segundos: 320,
+    },
+    { ...BLOCO_BASE, tipo: 'aviso', texto: 'Mostrando 10 de 12.' },
+  ],
+}
+
+/** Resposta de exemplo do /os, com uma OS aberta. */
+export const CHAT_OS_EXEMPLO: RespostaChat = {
+  comando: 'os',
+  gerado_em: '2026-11-12T10:00:05Z',
+  ha_dado_simulado: true,
+  blocos: [
+    { ...BLOCO_BASE, tipo: 'titulo', texto: 'Ordens abertas e em andamento: 1' },
+    {
+      ...BLOCO_BASE,
+      tipo: 'os',
+      id: 27,
+      numero: 'OS-2026-0027',
+      maquina: 'TORNO-01',
+      ponto: 'A',
+      estado: { texto: 'aberta', codigo: 'aberta' },
+      motivo: 'Conferir com o técnico o alinhamento e o aperto do conjunto do cabeçote e da placa.',
+      ha_segundos: 40,
+    },
+  ],
+}
+
+/** Dado velho: sem nenhum valor, só o aviso de que não vale como o de agora. */
+export const CHAT_VELHO_EXEMPLO: RespostaChat = {
+  comando: 'estado',
+  gerado_em: '2026-11-12T10:00:05Z',
+  ha_dado_simulado: true,
+  blocos: [
+    {
+      ...BLOCO_BASE,
+      tipo: 'titulo_maquina',
+      maquina: 'TORNO-01',
+      estado: { texto: 'sem dados há 3 min', codigo: 'sem_dados' },
+      ha_segundos: 180,
+    },
+  ],
+}

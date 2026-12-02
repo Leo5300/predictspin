@@ -147,6 +147,12 @@ export const GLOSSARIO = {
       'A última janela chegou há mais de 15 s (4 s no AO VIVO). O número na tela pode não ser mais o atual.',
     exemplo: 'Exemplo: Wi-Fi caiu; os valores ficam em cinza claro com "sem dados há 40 s".',
   },
+  chat: {
+    titulo: 'Chat',
+    explicacao:
+      'Responde por comando (/estado, /alarmes, /os, /ajuda) com o que as telas já mostram. Só consulta: não reconhece alarme nem assume ou conclui ordem de serviço.',
+    exemplo: 'Exemplo: /estado mostra a máquina, a rotação e os pontos A, B e C agora.',
+  },
   sim: {
     titulo: 'SIM (simulado)',
     explicacao:

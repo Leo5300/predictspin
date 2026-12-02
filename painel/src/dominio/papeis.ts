@@ -15,6 +15,7 @@ export type Area =
   | 'usuarios'
   | 'alarmes'
   | 'modelos'
+  | 'chat'
 
 const PAPEIS_DA_AREA: Record<Area, readonly Papel[]> = {
   visao_geral: ['ADMIN', 'TECNICO', 'OPERADOR'],
@@ -28,6 +29,8 @@ const PAPEIS_DA_AREA: Record<Area, readonly Papel[]> = {
   alarmes: ['ADMIN', 'TECNICO', 'OPERADOR'],
   // Treinar: ADMIN e TECNICO; Ativar: só ADMIN; OPERADOR só vê (os botões somem)
   modelos: ['ADMIN', 'TECNICO', 'OPERADOR'],
+  // o chat só lê o que as telas já mostram: qualquer usuário autenticado (a API não distingue papel)
+  chat: ['ADMIN', 'TECNICO', 'OPERADOR'],
 }
 
 export function podeAbrir(papel: Papel | null | undefined, area: Area): boolean {

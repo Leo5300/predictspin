@@ -24,6 +24,7 @@ export const LIMITES_DE_TESTE = {
   },
   os: { alarme_continuo_s: 120, severidade_limite: 600 },
   modelo: { confianca_min: 0.6 },
+  chat: { texto_max: 200, mensagens: 20, janela_s: 60 },
 }
 
 const MAQUINA = {

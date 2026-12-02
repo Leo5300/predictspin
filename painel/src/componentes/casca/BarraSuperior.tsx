@@ -84,6 +84,7 @@ export function BarraSuperior({
           <LinkDeNavegacao para="/coleta/modelos">Modelos</LinkDeNavegacao>
           <LinkDeNavegacao para="/diagnostico">Diagnóstico</LinkDeNavegacao>
           <LinkDeNavegacao para="/alarmes">Alarmes</LinkDeNavegacao>
+          <LinkDeNavegacao para="/chat">Chat</LinkDeNavegacao>
         </nav>
 
         {/* enquanto houver alarme sem reconhecimento, ele fica na barra (fixa no computador) */}
@@ -146,7 +147,7 @@ function LinkDeNavegacao({
   para,
   children,
 }: {
-  para: '/' | '/coleta' | '/coleta/modelos' | '/diagnostico' | '/alarmes'
+  para: '/' | '/coleta' | '/coleta/modelos' | '/diagnostico' | '/alarmes' | '/chat'
   children: string
 }) {
   return (

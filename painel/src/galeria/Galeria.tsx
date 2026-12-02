@@ -14,6 +14,7 @@ import { Leitura } from '@/componentes/instrumento/Leitura'
 import { LeiturasDoPonto } from '@/componentes/instrumento/LeiturasDoPonto'
 import { GrupoDeAlarmes, LinhaDeAlarme } from '@/componentes/alarmes/LinhaDeAlarme'
 import { LinhaDeOs } from '@/componentes/alarmes/LinhaDeOs'
+import { BlocosDoChat } from '@/componentes/chat/BlocosDoChat'
 import { MapaOrdens } from '@/componentes/instrumento/MapaOrdens'
 import { Explica } from '@/componentes/ui/explica'
 import { CHAVES_DO_GLOSSARIO, GLOSSARIO } from '@/dominio/glossario'
@@ -39,6 +40,10 @@ import {
   LINHAS_MAPA_COM_REFERENCIA,
   AGORA_EXEMPLO_MS,
   ALARMES_EXEMPLO,
+  CHAT_ALARMES_EXEMPLO,
+  CHAT_ESTADO_EXEMPLO,
+  CHAT_OS_EXEMPLO,
+  CHAT_VELHO_EXEMPLO,
   ENSAIOS_MAPA_EXEMPLO,
   EVENTOS_MAPA_EXEMPLO,
   GRUPO_EXEMPLO,
@@ -453,6 +458,24 @@ export function Galeria() {
                   />
                 ))}
               </ul>
+            </Modulo>
+          </Painel>
+        </section>
+
+        <section className="flex flex-col gap-2" aria-label="Chat: blocos da resposta">
+          <h2 className="text-15 font-semibold">Chat: blocos da resposta</h2>
+          <Painel className="md:grid-cols-2">
+            <Modulo rotulo="/estado: atenção, normal e sem referência" simulado>
+              <BlocosDoChat resposta={CHAT_ESTADO_EXEMPLO} />
+            </Modulo>
+            <Modulo rotulo="/alarmes: alarme, sensor e lista cortada" simulado>
+              <BlocosDoChat resposta={CHAT_ALARMES_EXEMPLO} />
+            </Modulo>
+            <Modulo rotulo="/os: ordem de serviço aberta" simulado>
+              <BlocosDoChat resposta={CHAT_OS_EXEMPLO} />
+            </Modulo>
+            <Modulo rotulo="/estado com dado velho" simulado>
+              <BlocosDoChat resposta={CHAT_VELHO_EXEMPLO} />
             </Modulo>
           </Painel>
         </section>
