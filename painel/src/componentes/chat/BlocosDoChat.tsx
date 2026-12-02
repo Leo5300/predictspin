@@ -83,7 +83,7 @@ function LinhaDoPonto({ bloco }: { bloco: BlocoChat }) {
       className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 border-b border-linha py-2 last:border-b-0 @min-[30rem]:grid-cols-[1.5rem_minmax(0,11rem)_minmax(0,1fr)]"
     >
       <span className="valor text-chave font-semibold text-texto">{bloco.ponto}</span>
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex min-w-0 flex-col items-start gap-1">
         {estado ? <EstadoDoBloco estado={estado} /> : null}
         {bloco.rms_g !== null ? (
           <span className="text-comum text-texto">
@@ -172,7 +172,7 @@ function LinhaDeOs({ bloco }: { bloco: BlocoChat }) {
         <p className="text-comum text-texto [overflow-wrap:anywhere]">{bloco.motivo}</p>
       ) : null}
       <p className="text-comum text-apoio">
-        {bloco.estado?.texto} · aberta há <Idade idadeS={bloco.ha_segundos ?? null} />
+        aberta há <Idade idadeS={bloco.ha_segundos ?? null} />
       </p>
     </li>
   )

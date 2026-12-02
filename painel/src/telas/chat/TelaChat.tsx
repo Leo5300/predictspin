@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { useEffect, useRef, useState, type RefObject, type SyntheticEvent } from 'react'
 
 import { enviarMensagemDoChat } from '@/api/adaptadores/chat'
 import { consultaLimites } from '@/api/adaptadores/referencia'
@@ -40,15 +40,17 @@ export function TelaChat() {
   const [esperaAte, setEsperaAte] = useState(0)
   const { epocaMs } = useSegundo()
   const campo = useRef<HTMLInputElement>(null)
-  const registro = useRef<HTMLDivElement>(null)
   const esperaS = Math.max(0, Math.ceil((esperaAte - epocaMs) / 1000))
   const ocupado = mensagens.some((m) => m.autor === 'chat' && m.pendente)
   const haDadoSimulado = mensagens.some((m) => m.autor === 'chat' && m.resposta?.ha_dado_simulado)
 
-  // a conversa rola até a última mensagem (sem animação: é leitura, não efeito)
+  // a conversa mostra o começo da resposta nova (as longas começam pelo título): a última pergunta vai ao topo
+  const ultimaPergunta = useRef<HTMLDivElement>(null)
+  const idDaUltimaPergunta = [...mensagens].reverse().find((m) => m.autor === 'usuario')?.id
   useEffect(() => {
-    const el = registro.current
-    if (el) el.scrollTop = el.scrollHeight
+    // o jsdom dos testes não tem scrollIntoView
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    ultimaPergunta.current?.scrollIntoView?.({ block: 'start' })
   }, [mensagens])
 
   const enviar = async (bruto: string) => {
@@ -99,7 +101,6 @@ export function TelaChat() {
           }
         >
           <div
-            ref={registro}
             role="log"
             aria-live="polite"
             aria-relevant="additions"
@@ -108,7 +109,7 @@ export function TelaChat() {
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
             tabIndex={0}
             data-testid="conversa-do-chat"
-            className="flex max-h-[52vh] min-h-56 flex-col gap-3 overflow-y-auto py-1 focus-visible:outline-2 focus-visible:outline-foco"
+            className="flex max-h-[64vh] min-h-56 flex-col gap-3 overflow-y-auto py-1 focus-visible:outline-2 focus-visible:outline-foco max-md:max-h-none"
           >
             {mensagens.length === 0 ? (
               <p className="text-comum text-apoio">
@@ -119,6 +120,7 @@ export function TelaChat() {
                 <Mensagem
                   key={m.id}
                   mensagem={m}
+                  referencia={m.id === idDaUltimaPergunta ? ultimaPergunta : undefined}
                   aoRepetir={(t) => void enviar(t)}
                   bloqueado={ocupado || esperaS > 0}
                 />
@@ -169,16 +171,18 @@ export function TelaChat() {
 
 function Mensagem({
   mensagem,
+  referencia,
   aoRepetir,
   bloqueado,
 }: {
   mensagem: MensagemDoChat
   aoRepetir: (texto: string) => void
   bloqueado: boolean
+  referencia?: RefObject<HTMLDivElement | null>
 }) {
   if (mensagem.autor === 'usuario') {
     return (
-      <div className="flex justify-end" data-autor="usuario">
+      <div ref={referencia} className="flex justify-end" data-autor="usuario">
         <p className="valor max-w-[85%] border border-linha-forte bg-rebaixo px-3 py-2 text-comum text-texto [overflow-wrap:anywhere]">
           <span className="sr-only">Você: </span>
           {mensagem.texto}
