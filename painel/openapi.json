@@ -537,7 +537,14 @@
       "BlocoChat": {
         "properties": {
           "estado": {
-            "$ref": "#/components/schemas/EstadoChat"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EstadoChat"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "ha_segundos": {
             "description": "Há quanto tempo, em segundos",
@@ -584,7 +591,14 @@
             ]
           },
           "nivel": {
-            "$ref": "#/components/schemas/EstadoChat"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EstadoChat"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "numero": {
             "description": "Número da OS",

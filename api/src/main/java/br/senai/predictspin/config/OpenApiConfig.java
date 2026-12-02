@@ -147,6 +147,7 @@ public class OpenApiConfig {
             "EnsaioResposta", Set.of("material_item", "ferramenta_item"),
             "ReferenciaResposta", Set.of("versao"),
             "AlertaResposta", Set.of("opiniao_abertura", "opiniao_recente"),
+            "BlocoChat", Set.of("estado", "nivel"),
             "OrdemServicoResposta", Set.of("opiniao_abertura", "opiniao_recente"),
             "IaDiagnostico", Set.of("ativo"),
             "ValidacaoModelo", Set.of("comparacao", "classificador"));

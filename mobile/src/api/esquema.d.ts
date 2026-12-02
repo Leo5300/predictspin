@@ -1518,7 +1518,7 @@ export interface components {
             simulado: boolean;
         };
         BlocoChat: {
-            estado: components["schemas"]["EstadoChat"];
+            estado: components["schemas"]["EstadoChat"] | null;
             /**
              * Format: int64
              * @description Há quanto tempo, em segundos
@@ -1539,7 +1539,7 @@ export interface components {
             marcha_rpm: number | null;
             /** @description Alarme: motivo curto. OS: começo da ação recomendada */
             motivo: string | null;
-            nivel: components["schemas"]["EstadoChat"];
+            nivel: components["schemas"]["EstadoChat"] | null;
             /** @description Número da OS */
             numero: string | null;
             /** @example A */
