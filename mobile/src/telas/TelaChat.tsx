@@ -1,25 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
-import * as Haptics from "expo-haptics";
-import { useEffect, useRef, useState, type ComponentRef } from "react";
-import {
-  AccessibilityInfo,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  TextInput,
-  View,
-} from "react-native";
+import { useQuery } from '@tanstack/react-query'
+import * as Haptics from 'expo-haptics'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
+import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native'
 
-import { enviarMensagemDoChat } from "@/api/chat";
-import { consultaLimites } from "@/api/consultas";
-import { ErroApi, ErroRede, mensagemDoErro } from "@/api/erros";
-import { useSessao } from "@/api/sessao";
-import { ALVO_DE_TOQUE, Botao, useCoresDoCampo } from "@/componentes/Basicos";
-import { BlocosDoChat } from "@/componentes/BlocosDoChat";
-import { Cabecalho } from "@/componentes/Casca";
-import { SeloSim } from "@/componentes/Hachura";
-import { Texto } from "@/componentes/Texto";
+import { enviarMensagemDoChat } from '@/api/chat'
+import { consultaLimites } from '@/api/consultas'
+import { ErroApi, ErroRede, mensagemDoErro } from '@/api/erros'
+import { useSessao } from '@/api/sessao'
+import { ALVO_DE_TOQUE, Botao, useCoresDoCampo } from '@/componentes/Basicos'
+import { BlocosDoChat } from '@/componentes/BlocosDoChat'
+import { Cabecalho } from '@/componentes/Casca'
+import { SeloSim } from '@/componentes/Hachura'
+import { Texto } from '@/componentes/Texto'
 import {
   conversaDoUsuario,
   limparConversa,
@@ -27,10 +19,10 @@ import {
   resolver,
   useConversa,
   type MensagemDoChat,
-} from "@/estado/conversaChat";
-import { useAgora, useCores } from "@/hooks/basicos";
+} from '@/estado/conversaChat'
+import { useAgora, useCores } from '@/hooks/basicos'
 
-const ATALHOS = ["/estado", "/alarmes", "/os", "/ajuda"] as const;
+const ATALHOS = ['/estado', '/alarmes', '/os', '/ajuda'] as const
 
 /**
  * Chat de consulta: o mesmo chat do Telegram e do painel, dentro do app. Só lê (estado, alarmes, ordens de
@@ -38,58 +30,53 @@ const ATALHOS = ["/estado", "/alarmes", "/os", "/ajuda"] as const;
  * texto vem da API (ps.chat); aqui nenhum limite é escrito à mão.
  */
 export function TelaChat() {
-  const sessao = useSessao();
-  const usuarioId = sessao.fase === "autenticada" ? sessao.usuario.id : null;
+  const sessao = useSessao()
+  const usuarioId = sessao.fase === 'autenticada' ? sessao.usuario.id : null
   useEffect(() => {
-    if (usuarioId !== null) conversaDoUsuario(usuarioId);
-  }, [usuarioId]);
-  const { mensagens } = useConversa();
-  const limites = useQuery(consultaLimites()).data;
-  const cores = useCores();
-  const coresDoCampo = useCoresDoCampo();
-  const [texto, setTexto] = useState("");
-  const [esperaAte, setEsperaAte] = useState(0);
-  const agora = useAgora(1000);
-  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
-  const esperaS = Math.max(0, Math.ceil((esperaAte - agora) / 1000));
-  const ocupado = mensagens.some((m) => m.autor === "chat" && m.pendente);
-  const bloqueado = ocupado || esperaS > 0;
-  const haDadoSimulado = mensagens.some(
-    (m) => m.autor === "chat" && m.resposta?.ha_dado_simulado,
-  );
+    if (usuarioId !== null) conversaDoUsuario(usuarioId)
+  }, [usuarioId])
+  const { mensagens } = useConversa()
+  const limites = useQuery(consultaLimites()).data
+  const cores = useCores()
+  const coresDoCampo = useCoresDoCampo()
+  const [texto, setTexto] = useState('')
+  const [esperaAte, setEsperaAte] = useState(0)
+  const agora = useAgora(1000)
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null)
+  const yDaUltimaPergunta = useRef(0)
+  const idDaUltimaPergunta = [...mensagens].reverse().find((m) => m.autor === 'usuario')?.id
+  const esperaS = Math.max(0, Math.ceil((esperaAte - agora) / 1000))
+  const ocupado = mensagens.some((m) => m.autor === 'chat' && m.pendente)
+  const bloqueado = ocupado || esperaS > 0
+  const haDadoSimulado = mensagens.some((m) => m.autor === 'chat' && m.resposta?.ha_dado_simulado)
 
   const enviar = async (bruto: string) => {
-    const pergunta = bruto.trim();
-    if (!pergunta || bloqueado) return;
-    setTexto("");
-    const id = perguntar(pergunta);
+    const pergunta = bruto.trim()
+    if (!pergunta || bloqueado) return
+    setTexto('')
+    const id = perguntar(pergunta)
     try {
-      resolver(id, { resposta: await enviarMensagemDoChat(pergunta) });
+      resolver(id, { resposta: await enviarMensagemDoChat(pergunta) })
       // um toque leve ao chegar a resposta; nenhum som
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
-        () => undefined,
-      );
-      void AccessibilityInfo.announceForAccessibility(
-        "Resposta do chat recebida",
-      );
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined)
+      void AccessibilityInfo.announceForAccessibility('Resposta do chat recebida')
     } catch (e) {
-      const espera =
-        e instanceof ErroApi && e.status === 429 ? (e.esperarS ?? 1) : null;
-      if (espera !== null) setEsperaAte(agora + espera * 1000);
+      const espera = e instanceof ErroApi && e.status === 429 ? (e.esperarS ?? 1) : null
+      if (espera !== null) setEsperaAte(agora + espera * 1000)
       resolver(id, {
         erro: {
           texto: mensagemDoErro(e),
           semConexao: e instanceof ErroRede,
           esperarS: espera,
         },
-      });
+      })
     }
-  };
+  }
 
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-fundo"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       testID="tela-chat"
     >
       <Cabecalho
@@ -128,22 +115,17 @@ export function TelaChat() {
         ref={rolagem}
         className="flex-1"
         contentContainerStyle={{ padding: 16, gap: 12, flexGrow: 1 }}
-        onContentSizeChange={() =>
-          rolagem.current?.scrollToEnd({ animated: false })
-        }
+        // a conversa mostra o começo da resposta nova (as longas começam pelo título): a última pergunta vai ao topo
+        onContentSizeChange={() => rolagem.current?.scrollTo({ y: yDaUltimaPergunta.current, animated: false })}
         keyboardShouldPersistTaps="handled"
         accessibilityLiveRegion="polite"
         testID="conversa-do-chat"
       >
         {mensagens.length === 0 ? (
           <View className="gap-2">
-            <Texto tom="apoio">
-              Nenhuma pergunta ainda. Toque num atalho ou escreva, por exemplo,
-              /estado.
-            </Texto>
+            <Texto tom="apoio">Nenhuma pergunta ainda. Toque num atalho ou escreva, por exemplo, /estado.</Texto>
             <Texto tamanho="13" tom="apoio">
-              A conversa fica só na memória do app: some quando você fecha o
-              app.
+              A conversa fica só na memória do app: some quando você fecha o app.
             </Texto>
           </View>
         ) : (
@@ -151,6 +133,7 @@ export function TelaChat() {
             <Mensagem
               key={m.id}
               mensagem={m}
+              aoPosicionar={m.id === idDaUltimaPergunta ? (y) => (yDaUltimaPergunta.current = y) : undefined}
               bloqueado={bloqueado}
               aoRepetir={(t) => void enviar(t)}
             />
@@ -201,9 +184,9 @@ export function TelaChat() {
           />
           <View style={{ minWidth: 96 }}>
             <Botao
-              titulo={esperaS > 0 ? `Aguarde ${esperaS} s` : "Enviar"}
+              titulo={esperaS > 0 ? `Aguarde ${esperaS} s` : 'Enviar'}
               variante="acao"
-              desabilitado={bloqueado || texto.trim() === ""}
+              desabilitado={bloqueado || texto.trim() === ''}
               onPress={() => void enviar(texto)}
               testID="enviar-chat"
             />
@@ -216,32 +199,30 @@ export function TelaChat() {
         ) : null}
       </View>
     </KeyboardAvoidingView>
-  );
+  )
 }
 
 function Mensagem({
   mensagem,
+  aoPosicionar,
   bloqueado,
   aoRepetir,
 }: {
-  mensagem: MensagemDoChat;
-  bloqueado: boolean;
-  aoRepetir: (texto: string) => void;
+  mensagem: MensagemDoChat
+  bloqueado: boolean
+  aoRepetir: (texto: string) => void
+  aoPosicionar?: (y: number) => void
 }) {
-  if (mensagem.autor === "usuario") {
+  if (mensagem.autor === 'usuario') {
     return (
-      <View className="items-end" testID="mensagem-do-usuario">
+      <View className="items-end" testID="mensagem-do-usuario" onLayout={(e) => aoPosicionar?.(e.nativeEvent.layout.y)}>
         <View className="max-w-[85%] border border-linha-forte bg-rebaixo px-3 py-2">
-          <Texto
-            familia="mono"
-            tamanho="13"
-            accessibilityLabel={`Você: ${mensagem.texto}`}
-          >
+          <Texto familia="mono" tamanho="13" accessibilityLabel={`Você: ${mensagem.texto}`}>
             {mensagem.texto}
           </Texto>
         </View>
       </View>
-    );
+    )
   }
   return (
     <View
@@ -255,16 +236,12 @@ function Mensagem({
         <View className="gap-2" accessibilityRole="alert">
           <Texto>{mensagem.erro.texto}</Texto>
           {mensagem.erro.esperarS === null ? (
-            <Botao
-              titulo="Tentar de novo"
-              desabilitado={bloqueado}
-              onPress={() => aoRepetir(mensagem.pergunta)}
-            />
+            <Botao titulo="Tentar de novo" desabilitado={bloqueado} onPress={() => aoRepetir(mensagem.pergunta)} />
           ) : null}
         </View>
       ) : mensagem.resposta ? (
         <BlocosDoChat resposta={mensagem.resposta} />
       ) : null}
     </View>
-  );
+  )
 }
