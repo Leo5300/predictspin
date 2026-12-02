@@ -1,4 +1,4 @@
-package br.senai.predictspin.chatbot;
+package br.senai.predictspin.chat;
 
 import java.util.Locale;
 
@@ -9,20 +9,20 @@ import br.senai.predictspin.alerta.dto.AlertaResposta;
 import br.senai.predictspin.ordemservico.StatusOrdemServico;
 
 /** Pedaços de texto do chat. Os rótulos são os mesmos do app. */
-final class TextosChatbot {
+public final class TextosChat {
 
-    static final String SIMULADO = "SIMULADO · ";
+    public static final String SIMULADO = "SIMULADO · ";
 
     private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
-    private TextosChatbot() {
+    private TextosChat() {
     }
 
-    static String prefixo(boolean simulado) {
+    public static String prefixo(boolean simulado) {
         return simulado ? SIMULADO : "";
     }
 
-    static String nivel(Nivel nivel) {
+    public static String nivel(Nivel nivel) {
         return switch (nivel) {
             case NORMAL -> "NORMAL";
             case ATENCAO -> "ATENÇÃO";
@@ -31,7 +31,7 @@ final class TextosChatbot {
     }
 
     /** Por que um ponto sem estado não foi avaliado. */
-    static String situacao(Situacao situacao) {
+    public static String situacao(Situacao situacao) {
         return switch (situacao) {
             case SEM_REFERENCIA -> "SEM REFERÊNCIA";
             case SEM_REFERENCIA_COMPLETA -> "SEM REFERÊNCIA COMPLETA";
@@ -41,7 +41,18 @@ final class TextosChatbot {
         };
     }
 
-    static String estado(EstadoAlerta estado) {
+    /** Código da situação de um ponto sem estado (para quem desenha). */
+    public static String codigoDaSituacao(Situacao situacao) {
+        return switch (situacao) {
+            case SEM_REFERENCIA -> "sem_referencia";
+            case SEM_REFERENCIA_COMPLETA -> "sem_referencia_completa";
+            case CALIBRACAO_DIFERENTE -> "calibracao_diferente";
+            case NAO_AVALIAVEL -> "nao_avaliavel";
+            case AVALIADA -> "sem_avaliacao";
+        };
+    }
+
+    public static String estado(EstadoAlerta estado) {
         return switch (estado) {
             case ATIVO_NAO_RECONHECIDO -> "ativo, não reconhecido";
             case ATIVO_RECONHECIDO -> "ativo, reconhecido";
@@ -51,7 +62,7 @@ final class TextosChatbot {
         };
     }
 
-    static String status(StatusOrdemServico status) {
+    public static String status(StatusOrdemServico status) {
         return switch (status) {
             case ABERTA -> "aberta";
             case EM_ANDAMENTO -> "em andamento";
@@ -60,11 +71,11 @@ final class TextosChatbot {
         };
     }
 
-    static String g(double valor) {
+    public static String g(double valor) {
         return String.format(PT_BR, "%.3f g", valor);
     }
 
-    static String rpm(double valor) {
+    public static String rpm(double valor) {
         return Math.round(valor) + " rpm";
     }
 
@@ -72,7 +83,7 @@ final class TextosChatbot {
      * A primeira parte da explicação da regra ("A·3X 1,7σ acima do típico; A·RMS ..." vira "A·3X 1,7σ acima do
      * típico"); no alerta de instrumento, sem o "Sensor A: " do começo. Nulo quando não há explicação.
      */
-    static String motivo(AlertaResposta alerta) {
+    public static String motivo(AlertaResposta alerta) {
         if (alerta.explicacao() == null) {
             return null;
         }
@@ -87,7 +98,7 @@ final class TextosChatbot {
         return texto.isEmpty() ? null : cortar(texto, 120);
     }
 
-    static String cortar(String texto, int max) {
+    public static String cortar(String texto, int max) {
         return texto.length() <= max ? texto : texto.substring(0, max - 1).stripTrailing() + "…";
     }
 }

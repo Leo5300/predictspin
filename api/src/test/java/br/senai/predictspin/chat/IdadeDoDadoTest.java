@@ -1,4 +1,4 @@
-package br.senai.predictspin.chatbot;
+package br.senai.predictspin.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

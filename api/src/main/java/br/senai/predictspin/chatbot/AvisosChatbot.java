@@ -18,6 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import br.senai.predictspin.alerta.AlertaAlterado;
 import br.senai.predictspin.alerta.CriterioDeAviso;
 import br.senai.predictspin.alerta.dto.AlertaResposta;
+import br.senai.predictspin.chat.TextosChat;
 import br.senai.predictspin.ordemservico.OrdemServicoAlterada;
 import br.senai.predictspin.ordemservico.dto.OrdemServicoResposta;
 import jakarta.annotation.PreDestroy;
@@ -73,7 +74,7 @@ public class AvisosChatbot {
     }
 
     private static Aviso alarme(AlertaResposta a) {
-        String motivo = TextosChatbot.motivo(a);
+        String motivo = TextosChat.motivo(a);
         String corpo = (a.componente() == null ? "" : maiuscula(a.componente()) + ": ")
                 + (motivo == null ? "vibração acima do limite de alarme" : motivo);
         return new Aviso("alarme", a.id(), null, a.simulado(),
@@ -81,7 +82,7 @@ public class AvisosChatbot {
     }
 
     private static Aviso instrumento(AlertaResposta a) {
-        String motivo = TextosChatbot.motivo(a);
+        String motivo = TextosChat.motivo(a);
         return new Aviso("instrumento", a.id(), null, a.simulado(),
                 titulo("SENSOR", a.maquina(), a.ponto(), a.simulado()) + "\nProblema no sensor, não na máquina"
                         + (motivo == null ? "" : ": " + motivo) + "\nDetalhes: /alarmes");
@@ -94,7 +95,7 @@ public class AvisosChatbot {
     }
 
     private static String titulo(String o, String maquina, String ponto, boolean simulado) {
-        return TextosChatbot.prefixo(simulado) + o + " · " + maquina + " · ponto " + ponto;
+        return TextosChat.prefixo(simulado) + o + " · " + maquina + " · ponto " + ponto;
     }
 
     private static String maiuscula(String s) {

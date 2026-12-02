@@ -19,6 +19,8 @@ import br.senai.predictspin.alarme.Situacao;
 import br.senai.predictspin.alerta.AlertaService;
 import br.senai.predictspin.alerta.EstadoAlerta;
 import br.senai.predictspin.alerta.dto.AlertaResposta;
+import br.senai.predictspin.chat.NucleoChat;
+import br.senai.predictspin.chat.TextosChat;
 import br.senai.predictspin.comum.Pagina;
 import br.senai.predictspin.maquina.MaquinaService;
 import br.senai.predictspin.maquina.ModoRapidoService;
@@ -32,9 +34,9 @@ import br.senai.predictspin.telemetria.ConsultaTelemetriaService;
 class ComandosChatbotTest {
 
     private final OrdemServicoService ordens = mock(OrdemServicoService.class);
-    private final ComandosChatbot comandos = new ComandosChatbot(mock(MaquinaService.class),
+    private final ComandosChatbot comandos = new ComandosChatbot(new NucleoChat(mock(MaquinaService.class),
             mock(AvaliacaoService.class), mock(AlertaService.class), ordens, mock(ConsultaTelemetriaService.class),
-            mock(ModoRapidoService.class), Clock.systemUTC());
+            mock(ModoRapidoService.class), Clock.systemUTC()));
 
     private static OrdemServicoResposta os(long id, StatusOrdemServico status, boolean simulado, String acao) {
         return new OrdemServicoResposta(id, "OS-2026-%04d".formatted(id), 1L, "TORNO-01", "B", "ferramenta", status,
@@ -90,24 +92,24 @@ class ComandosChatbotTest {
 
     @Test
     void motivoCurtoTiraOPrefixoDoSensorECorta() {
-        assertThat(TextosChatbot.motivo(alerta("instrumento", "Sensor C: o sensor sumiu do envio há 30 s.")))
+        assertThat(TextosChat.motivo(alerta("instrumento", "Sensor C: o sensor sumiu do envio há 30 s.")))
                 .isEqualTo("o sensor sumiu do envio há 30 s");
-        assertThat(TextosChatbot.motivo(alerta("maquina", "A·3X 1,7σ acima do típico; A·RMS 1,1σ acima")))
+        assertThat(TextosChat.motivo(alerta("maquina", "A·3X 1,7σ acima do típico; A·RMS 1,1σ acima")))
                 .isEqualTo("A·3X 1,7σ acima do típico");
-        assertThat(TextosChatbot.motivo(alerta("maquina", "x".repeat(300)))).hasSize(120).endsWith("…");
-        assertThat(TextosChatbot.motivo(alerta("maquina", null))).isNull();
-        assertThat(TextosChatbot.motivo(alerta("maquina", "."))).isNull();
+        assertThat(TextosChat.motivo(alerta("maquina", "x".repeat(300)))).hasSize(120).endsWith("…");
+        assertThat(TextosChat.motivo(alerta("maquina", null))).isNull();
+        assertThat(TextosChat.motivo(alerta("maquina", "."))).isNull();
     }
 
     @Test
     void rotulosIguaisAosDoApp() {
-        assertThat(TextosChatbot.situacao(Situacao.SEM_REFERENCIA_COMPLETA)).isEqualTo("SEM REFERÊNCIA COMPLETA");
-        assertThat(TextosChatbot.situacao(Situacao.CALIBRACAO_DIFERENTE)).isEqualTo("CALIBRAÇÃO DIFERENTE");
-        assertThat(TextosChatbot.situacao(Situacao.NAO_AVALIAVEL)).isEqualTo("NÃO AVALIÁVEL");
-        assertThat(TextosChatbot.situacao(Situacao.AVALIADA)).isEqualTo("SEM AVALIAÇÃO");
-        assertThat(TextosChatbot.estado(EstadoAlerta.ENCERRADO)).isEqualTo("encerrado");
-        assertThat(TextosChatbot.status(StatusOrdemServico.CONCLUIDA)).isEqualTo("concluída");
-        assertThat(TextosChatbot.status(StatusOrdemServico.CANCELADA)).isEqualTo("cancelada");
-        assertThat(TextosChatbot.g(1.23456)).isEqualTo("1,235 g");
+        assertThat(TextosChat.situacao(Situacao.SEM_REFERENCIA_COMPLETA)).isEqualTo("SEM REFERÊNCIA COMPLETA");
+        assertThat(TextosChat.situacao(Situacao.CALIBRACAO_DIFERENTE)).isEqualTo("CALIBRAÇÃO DIFERENTE");
+        assertThat(TextosChat.situacao(Situacao.NAO_AVALIAVEL)).isEqualTo("NÃO AVALIÁVEL");
+        assertThat(TextosChat.situacao(Situacao.AVALIADA)).isEqualTo("SEM AVALIAÇÃO");
+        assertThat(TextosChat.estado(EstadoAlerta.ENCERRADO)).isEqualTo("encerrado");
+        assertThat(TextosChat.status(StatusOrdemServico.CONCLUIDA)).isEqualTo("concluída");
+        assertThat(TextosChat.status(StatusOrdemServico.CANCELADA)).isEqualTo("cancelada");
+        assertThat(TextosChat.g(1.23456)).isEqualTo("1,235 g");
     }
 }
