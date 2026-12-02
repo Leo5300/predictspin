@@ -149,6 +149,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/mensagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pergunta ao chat de consulta
+         * @description Comandos: /estado [código], /alarmes, /os e /ajuda (a barra é opcional; maiúscula e acento não contam). Qualquer usuário autenticado pode usar: o chat mostra o que as telas já mostram. Só lê; nada é gravado e o texto não vai para o log. Limite de tamanho e de mensagens por usuário em ps.chat (GET /api/v1/alarmes/limites).
+         */
+        post: operations["enviarMensagemChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chatbot/diagnostico": {
         parameters: {
             query?: never;
@@ -1497,6 +1517,54 @@ export interface components {
             rotacao_rpm: number | null;
             simulado: boolean;
         };
+        BlocoChat: {
+            estado: components["schemas"]["EstadoChat"];
+            /**
+             * Format: int64
+             * @description Há quanto tempo, em segundos
+             */
+            ha_segundos: number | null;
+            /**
+             * Format: date-time
+             * @description Quando o dado foi gerado ou chegou à API
+             */
+            hora_do_dado: string | null;
+            /**
+             * Format: int64
+             * @description Id do alerta ou da OS: abre o detalhe que já existe
+             */
+            id: number | null;
+            maquina: string | null;
+            /** Format: int32 */
+            marcha_rpm: number | null;
+            /** @description Alarme: motivo curto. OS: começo da ação recomendada */
+            motivo: string | null;
+            nivel: components["schemas"]["EstadoChat"];
+            /** @description Número da OS */
+            numero: string | null;
+            /** @example A */
+            ponto: string | null;
+            /**
+             * Format: double
+             * @description RMS do ponto em g
+             */
+            rms_g: number | null;
+            /** Format: double */
+            rotacao_rpm: number | null;
+            /** @description Comando que o bloco ensina (tipo comando), ex.: /estado [código] */
+            rotulo: string | null;
+            /** @description true: o dado do bloco é simulado (o selo SIM aparece) */
+            simulado: boolean;
+            /** @description Texto pronto do bloco (título, aviso, texto simples, descrição do comando, rotação) */
+            texto: string | null;
+            /** @enum {string} */
+            tipo: "titulo" | "titulo_maquina" | "rotacao" | "ponto" | "idade" | "alarme" | "os" | "comando" | "aviso" | "texto";
+            /**
+             * Format: double
+             * @description Maior z do ponto contra a referência; nulo sem referência
+             */
+            z_max: number | null;
+        };
         CampoInvalido: {
             campo: string;
             mensagem: string;
@@ -1825,6 +1893,13 @@ export interface components {
             /** Format: date-time */
             timestamp: string;
         };
+        /** @description Alarme: o nível (ALARME, ATENÇÃO ou SENSOR) */
+        EstadoChat: {
+            /** @example atencao */
+            codigo: string;
+            /** @example ATENÇÃO */
+            texto: string;
+        };
         EstadoDemoResposta: {
             /** @description Sempre verdadeiro: com a demonstração desligada a rota responde 404 */
             habilitado: boolean;
@@ -2061,6 +2136,7 @@ export interface components {
         LimitesResposta: {
             alarme: components["schemas"]["PropriedadesAlarme"];
             avaliacao: components["schemas"]["PropriedadesAvaliacao"];
+            chat: components["schemas"]["PropriedadesChat"];
             fusao: components["schemas"]["PropriedadesFusao"];
             modelo: components["schemas"]["PropriedadesModelo"];
             os: components["schemas"]["PropriedadesOs"];
@@ -2198,6 +2274,10 @@ export interface components {
              * @example 1.85
              */
             vel_rms_mm_s?: number;
+        };
+        MensagemChatRequisicao: {
+            /** @example /estado */
+            texto?: string;
         };
         MetadadosModelo: {
             aviso_simulado: string | null;
@@ -2755,6 +2835,15 @@ export interface components {
             /** Format: int32 */
             fila_max: number;
         };
+        /** @description Chat de consulta: tamanho do texto e mensagens por usuário (ps.chat) */
+        PropriedadesChat: {
+            /** Format: int32 */
+            janela_s: number;
+            /** Format: int32 */
+            mensagens: number;
+            /** Format: int32 */
+            texto_max: number;
+        };
         PropriedadesFusao: {
             canais: {
                 [key: string]: components["schemas"]["CanalFusao"];
@@ -2944,6 +3033,15 @@ export interface components {
         RemoverAparelhoRequisicao: {
             /** @description Token de push do Expo */
             token: string;
+        };
+        RespostaChat: {
+            blocos: components["schemas"]["BlocoChat"][];
+            /** @enum {string|null} */
+            comando: "estado" | "alarmes" | "os" | "ajuda" | null;
+            /** Format: date-time */
+            gerado_em: string;
+            /** @description true: algum bloco é de dado simulado */
+            ha_dado_simulado: boolean;
         };
         ResumoConjunto: {
             /** @description Canais da fusão habilitados (fazem parte do vetor) */
@@ -3916,6 +4014,66 @@ export interface operations {
                 };
             };
             /** @description Muitas tentativas com falha */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+        };
+    };
+    enviarMensagemChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MensagemChatRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Resposta em blocos; comando nulo quando o texto não é um comando */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaChat"];
+                };
+            };
+            /** @description Texto vazio ou maior que o limite */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+            /** @description Sem token ou token inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+            /** @description Sem permissão para esta operação */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+            /** @description Mensagens demais; Retry-After diz quantos segundos esperar */
             429: {
                 headers: {
                     [name: string]: unknown;

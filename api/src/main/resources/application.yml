@@ -147,6 +147,14 @@ ps:
     lote: 100
     max-aparelhos: 10
 
+  # Chat de consulta do painel e do app (docs/chat.md). Limites PROPOSTA: o uso previsto é de no máximo 4 pessoas.
+  chat:
+    # tamanho máximo do texto de uma mensagem, em caracteres (acima disso a API responde 400)
+    texto-max: 200
+    # no máximo 20 mensagens por usuário a cada 60 s (acima disso, 429 com Retry-After)
+    mensagens: 20
+    janela-s: 60
+
   # Chat do Telegram (docs/chatbot.md): consulta por comandos e aviso de alarme. Desligado por padrão e inativo
   # sem o token. Os três segredos vêm só de variáveis de ambiente.
   chatbot:

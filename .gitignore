@@ -44,3 +44,6 @@ __pycache__/
 .pio/
 # Segredos do firmware (Wi-Fi, chave do dispositivo, URL): modelo em firmware/include/segredos.exemplo.h
 firmware/include/segredos.h
+
+# evidências do chat integrado (prints e zip): ficam fora do Git
+evidencias_chat/

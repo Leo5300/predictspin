@@ -534,6 +534,149 @@
           "simulado"
         ]
       },
+      "BlocoChat": {
+        "properties": {
+          "estado": {
+            "$ref": "#/components/schemas/EstadoChat"
+          },
+          "ha_segundos": {
+            "description": "Há quanto tempo, em segundos",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "hora_do_dado": {
+            "description": "Quando o dado foi gerado ou chegou à API",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Id do alerta ou da OS: abre o detalhe que já existe",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "maquina": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "marcha_rpm": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "motivo": {
+            "description": "Alarme: motivo curto. OS: começo da ação recomendada",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nivel": {
+            "$ref": "#/components/schemas/EstadoChat"
+          },
+          "numero": {
+            "description": "Número da OS",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ponto": {
+            "example": "A",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rms_g": {
+            "description": "RMS do ponto em g",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "rotacao_rpm": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "rotulo": {
+            "description": "Comando que o bloco ensina (tipo comando), ex.: /estado [código]",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "simulado": {
+            "description": "true: o dado do bloco é simulado (o selo SIM aparece)",
+            "type": "boolean"
+          },
+          "texto": {
+            "description": "Texto pronto do bloco (título, aviso, texto simples, descrição do comando, rotação)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tipo": {
+            "enum": [
+              "titulo",
+              "titulo_maquina",
+              "rotacao",
+              "ponto",
+              "idade",
+              "alarme",
+              "os",
+              "comando",
+              "aviso",
+              "texto"
+            ],
+            "type": "string"
+          },
+          "z_max": {
+            "description": "Maior z do ponto contra a referência; nulo sem referência",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "estado",
+          "ha_segundos",
+          "hora_do_dado",
+          "id",
+          "maquina",
+          "marcha_rpm",
+          "motivo",
+          "nivel",
+          "numero",
+          "ponto",
+          "rms_g",
+          "rotacao_rpm",
+          "rotulo",
+          "simulado",
+          "texto",
+          "tipo",
+          "z_max"
+        ]
+      },
       "CampoInvalido": {
         "properties": {
           "campo": {
@@ -1418,6 +1561,23 @@
           "timestamp"
         ]
       },
+      "EstadoChat": {
+        "description": "Alarme: o nível (ALARME, ATENÇÃO ou SENSOR)",
+        "properties": {
+          "codigo": {
+            "example": "atencao",
+            "type": "string"
+          },
+          "texto": {
+            "example": "ATENÇÃO",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "texto"
+        ]
+      },
       "EstadoDemoResposta": {
         "properties": {
           "habilitado": {
@@ -2028,6 +2188,9 @@
           "avaliacao": {
             "$ref": "#/components/schemas/PropriedadesAvaliacao"
           },
+          "chat": {
+            "$ref": "#/components/schemas/PropriedadesChat"
+          },
           "fusao": {
             "$ref": "#/components/schemas/PropriedadesFusao"
           },
@@ -2050,6 +2213,7 @@
         "required": [
           "alarme",
           "avaliacao",
+          "chat",
           "fusao",
           "modelo",
           "os",
@@ -2394,6 +2558,14 @@
           "pico_g",
           "rms_g"
         ]
+      },
+      "MensagemChatRequisicao": {
+        "properties": {
+          "texto": {
+            "example": "/estado",
+            "type": "string"
+          }
+        }
       },
       "MetadadosModelo": {
         "properties": {
@@ -4049,6 +4221,28 @@
           "fila_max"
         ]
       },
+      "PropriedadesChat": {
+        "description": "Chat de consulta: tamanho do texto e mensagens por usuário (ps.chat)",
+        "properties": {
+          "janela_s": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mensagens": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "texto_max": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "janela_s",
+          "mensagens",
+          "texto_max"
+        ]
+      },
       "PropriedadesFusao": {
         "properties": {
           "canais": {
@@ -4448,6 +4642,42 @@
         },
         "required": [
           "token"
+        ]
+      },
+      "RespostaChat": {
+        "properties": {
+          "blocos": {
+            "items": {
+              "$ref": "#/components/schemas/BlocoChat"
+            },
+            "type": "array"
+          },
+          "comando": {
+            "enum": [
+              "estado",
+              "alarmes",
+              "os",
+              "ajuda"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gerado_em": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ha_dado_simulado": {
+            "description": "true: algum bloco é de dado simulado",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "blocos",
+          "comando",
+          "gerado_em",
+          "ha_dado_simulado"
         ]
       },
       "ResumoConjunto": {
@@ -6335,6 +6565,78 @@
         "summary": "Entra com e-mail e senha e recebe um JWT",
         "tags": [
           "Autenticação"
+        ]
+      }
+    },
+    "/api/v1/chat/mensagens": {
+      "post": {
+        "description": "Comandos: /estado [código], /alarmes, /os e /ajuda (a barra é opcional; maiúscula e acento não contam). Qualquer usuário autenticado pode usar: o chat mostra o que as telas já mostram. Só lê; nada é gravado e o texto não vai para o log. Limite de tamanho e de mensagens por usuário em ps.chat (GET /api/v1/alarmes/limites).",
+        "operationId": "enviarMensagemChat",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MensagemChatRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaChat"
+                }
+              }
+            },
+            "description": "Resposta em blocos; comando nulo quando o texto não é um comando"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Texto vazio ou maior que o limite"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Sem token ou token inválido"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Sem permissão para esta operação"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Mensagens demais; Retry-After diz quantos segundos esperar"
+          }
+        },
+        "summary": "Pergunta ao chat de consulta",
+        "tags": [
+          "Chat"
         ]
       }
     },
@@ -12179,6 +12481,10 @@
     {
       "description": "Segunda opinião: treinar, versões, métricas e ativação (o alarme continua sendo a regra)",
       "name": "Modelos"
+    },
+    {
+      "description": "Chat de consulta do painel e do app: só lê, não executa nenhuma ação",
+      "name": "Chat"
     },
     {
       "description": "Ingestão pelo dispositivo e consultas pelos usuários",

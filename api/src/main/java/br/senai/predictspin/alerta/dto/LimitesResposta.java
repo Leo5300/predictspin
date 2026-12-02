@@ -1,6 +1,7 @@
 package br.senai.predictspin.alerta.dto;
 
 import br.senai.predictspin.alarme.PropriedadesAlarme;
+import br.senai.predictspin.chat.PropriedadesChat;
 import br.senai.predictspin.ia.PropriedadesFusao;
 import br.senai.predictspin.ia.PropriedadesModelo;
 import br.senai.predictspin.ia.PropriedadesTendencia;
@@ -12,7 +13,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * Limites em uso (application.yml, prefixos ps.referencia, ps.alarme, ps.os, ps.avaliacao, ps.modelo, ps.treino,
- * ps.fusao e ps.tendencia). Todos são PROPOSTA a
+ * ps.fusao, ps.tendencia e ps.chat). Todos são PROPOSTA a
  * confirmar com dado real; o painel interpola estes valores nos textos e nunca os escreve à mão.
  */
 @Schema(name = "LimitesResposta")
@@ -23,5 +24,7 @@ public record LimitesResposta(PropriedadesReferencia referencia, PropriedadesAla
                               @Schema(description = "Treino (ps.treino), sem a chave nem o endereço do serviço")
                               PropriedadesTreino.Publicas treino,
                               @Schema(description = "Canais lentos na fusão (ps.fusao)") PropriedadesFusao fusao,
-                              @Schema(description = "Tendência por ponto (ps.tendencia)") PropriedadesTendencia tendencia) {
+                              @Schema(description = "Tendência por ponto (ps.tendencia)") PropriedadesTendencia tendencia,
+                              @Schema(description = "Chat de consulta: tamanho do texto e mensagens por usuário (ps.chat)")
+                              PropriedadesChat chat) {
 }
