@@ -1,8 +1,8 @@
 /**
  * Fumaça do app contra a API LOCAL do docker compose, com o mesmo cliente que o app usa
  * (openapi-fetch, tipado pelo esquema gerado de painel/openapi.json): entra, lê a máquina, lê os
- * alarmes simulados, reconhece um alarme simulado, abre e encerra um ensaio SIMULADO (T1, normal) e
- * assume e conclui uma OS SIMULADA (retorno "rejeitada": é fumaça, não diagnóstico). Uma execução;
+ * alarmes simulados, pergunta /estado e /alarmes ao chat de consulta, reconhece um alarme simulado, abre e
+ * encerra um ensaio SIMULADO (T1, normal) e assume e conclui uma OS SIMULADA (retorno "rejeitada": é fumaça, não diagnóstico). Uma execução;
  * não mede tempo. Nunca toca em ensaio ou OS de dado real.
  *
  * Antes: docker compose up -d e o simulador rodando (dado simulado; com referência e modo severo
@@ -89,6 +89,19 @@ const alertas = await api.GET('/api/v1/alertas', {
 })
 const lista = alertas.data?.conteudo ?? []
 passo('ler alarmes simulados', alertas.response.ok, `${lista.length} alarme(s)`)
+
+// ------------------------------------------------------------ chat de consulta (só lê)
+for (const comando of ['/estado', '/alarmes']) {
+  const chat = await api.POST('/api/v1/chat/mensagens', { headers, body: { texto: comando } })
+  const blocos = chat.data?.blocos ?? []
+  passo(
+    `chat ${comando}`,
+    chat.response.ok && chat.data?.comando === comando.slice(1) && blocos.length > 0,
+    chat.data
+      ? `${blocos.length} bloco(s), tipos ${[...new Set(blocos.map((b) => b.tipo))].join(',')}, simulado ${chat.data.ha_dado_simulado}`
+      : `HTTP ${chat.response.status}`,
+  )
+}
 
 const alvo = lista.find(
   (a) => a.simulado && (a.estado === 'ativo_nao_reconhecido' || a.estado === 'normalizado_nao_reconhecido'),

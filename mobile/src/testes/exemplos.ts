@@ -174,6 +174,7 @@ export const LIMITES = {
     supressao_max_min: 10080,
     supressao_opcoes_min: [15, 60, 240, 1440],
   },
+  chat: { texto_max: 200, mensagens: 20, janela_s: 60 },
 }
 
 /** OS simulada aberta no ponto B, sem dono; o resto vem de cada uso. */

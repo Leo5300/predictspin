@@ -13,7 +13,7 @@ import {
 } from '@/api/consultas'
 import { mensagemDoErro } from '@/api/erros'
 import type { Janela, Ponto } from '@/api/tipos'
-import { Botao, Carregando, Leitura, Mensagem, Modulo, SeloEstado, useCoresDoAtualizar } from '@/componentes/Basicos'
+import { ALVO_DE_TOQUE, Botao, Carregando, Leitura, Mensagem, Modulo, SeloEstado, useCoresDoAtualizar } from '@/componentes/Basicos'
 import { Cabecalho } from '@/componentes/Casca'
 import { SeloSim } from '@/componentes/Hachura'
 import {
@@ -193,6 +193,20 @@ export function TelaMaquina({ maquinaId, comVoltar = false }: { maquinaId: numbe
         titulo={maquina?.codigo ?? 'Máquina'}
         subtitulo={maquina ? `${maquina.modelo}${maquina.local?.nome ? ` · ${maquina.local.nome}` : ''}` : undefined}
         voltar={comVoltar}
+        extra={
+          <Pressable
+            onPress={() => router.push('/maquina/chat')}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir o chat de consulta"
+            className="items-center justify-center border border-linha-forte bg-modulo px-3"
+            style={{ minHeight: ALVO_DE_TOQUE, borderRadius: 2 }}
+            testID="abrir-chat"
+          >
+            <Texto tamanho="15" peso="forte">
+              Chat
+            </Texto>
+          </Pressable>
+        }
       />
       <ScrollView
         refreshControl={<RefreshControl {...coresDoAtualizar} refreshing={atualizando} onRefresh={() => void recarregar()} />}
