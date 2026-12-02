@@ -800,6 +800,28 @@ mexido.
 Evidências: 16 prints novos em [`docs/evidencias/painel/`](evidencias/painel/) (`ia-modelos`, `ia-alerta`, `ia-os`,
 `ia-diagnostico`; 1920 e 390; grafite e claro), com dado SIMULADO do roteiro de [`ia.md`](ia.md).
 
+## Chat (02/12/2026)
+
+Tela **Chat** no menu e comando "Abrir chat" na paleta (Ctrl+K): o mesmo chat do Telegram dentro do painel, só de
+consulta (`/estado`, `/alarmes`, `/os`, `/ajuda`). Contrato e blocos em [`chat.md`](chat.md).
+
+- **Desenho:** a conversa é um módulo com quatro atalhos, campo de texto (Enter envia) e "Limpar conversa". Cada
+  bloco da resposta usa os componentes que o painel já tem: o ponto com o selo de avaliação e a régua de desvio em z
+  (limites da API), o alarme e a OS com o selo único de estado, o selo SIM e uma faixa hachurada na resposta de dado
+  simulado, e a idade do dado. Cor só no desvio (âmbar atenção, vermelho alarme), sempre com forma e texto.
+- **Navegação:** a linha de alarme abre `/alarmes/$alertaId` e a de OS abre `/ordens/$osId`, as telas que já existem.
+  "Mostrando 10 de 14" leva à tela de alarmes.
+- **Estados:** consultando, sem conexão (com "Tentar de novo"), 401 (o cliente da API encerra a sessão e volta ao
+  login), 429 (diz quanto esperar e segura o envio), vazio honesto ("Nenhum alarme em aberto."), dado velho (sem
+  valor nenhum e com o que fazer) e sem referência (com o motivo e onde gravar a referência).
+- **Memória:** a conversa fica só na memória da aba (`estado/conversaChat.ts`), some ao recarregar e é apagada quando
+  outra pessoa entra; um aviso na tela diz isso. O limite do texto vem de `ps.chat.texto-max` (rota de limites).
+- **Segurança:** o texto do servidor entra sempre como texto, nunca como HTML (teste com `<img onerror>`).
+- **Acessibilidade:** a conversa é `role="log"` com `aria-live="polite"` e recebe o foco do teclado para rolar; o
+  campo tem nome acessível; alvos de 44 px no celular; o chat não acrescenta animação (só os botões, que já
+  respeitam `prefers-reduced-motion`). axe nos dois temas, no computador e no celular, sem violação séria ou crítica
+  (`e2e/chat.spec.ts`). Os blocos estão na galeria de componentes.
+
 ## Alarmes e OS como uma ocorrência (01/12/2026)
 
 Os prints de 26/11 mostravam alarme e OS desconectados (um "sem OS" ou "alerta 14" pequenos), a tela de

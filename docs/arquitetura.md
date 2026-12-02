@@ -92,7 +92,8 @@ br.senai.predictspin
 ├── eventos        eventos ao vivo para o painel e o app (SSE)
 ├── push           notificação de alarme para o app pelo serviço de push do Expo (desligada por padrão)
 ├── demo           janelas simuladas para apresentação (desligada por padrão)
-└── chatbot        chat do Telegram: webhook, comandos de consulta e avisos de alarme (desligado por padrão)
+├── chat           núcleo do chat de consulta (blocos tipados) e a rota POST /chat/mensagens do painel e do app
+└── chatbot        chat do Telegram: webhook, texto dos blocos do núcleo e avisos de alarme (desligado por padrão)
 ```
 
 Regra: `Controller` não conhece entidade, só DTO. `Service` concentra regra de negócio e é onde os
@@ -284,6 +285,22 @@ ensaio na API); replay de ensaio gravado; diagnóstico. Tempo real pelo fluxo SS
 `fetch` (o `EventSource` não manda `Authorization`), com volta à consulta periódica quando o fluxo
 cai. Alarmes, ordens de serviço, referência e modelos têm telas próprias; as de alarme e referência
 falam com a API por dois adaptadores. Detalhes, decisões e revisão em [`painel.md`](painel.md).
+
+## Chat de consulta: um núcleo e três entregas
+
+O que responder fica separado de como entregar ([`chat.md`](chat.md)). O `NucleoChat` (pacote `chat`) recebe o texto
+e devolve blocos tipados (título, ponto, alarme, OS, aviso...), com o estado em texto e em código, a hora do dado, o
+"há quanto tempo" e a marca de simulado, sempre pelos serviços que as rotas já usam: não recalcula regra de alarme
+nem consulta o banco. Três entregas usam o mesmo núcleo:
+
+```
+ Telegram (webhook, CHATBOT_CHATS) ──┐
+ painel  (POST /chat/mensagens, JWT) ─┼──►  NucleoChat  ──►  blocos  ──►  texto | componentes do painel | componentes do app
+ app     (POST /chat/mensagens, JWT) ─┘
+```
+
+O Telegram converte os blocos no mesmo texto de antes (travado por teste); o painel e o app desenham os blocos com os
+seus componentes de instrumento. O chat só lê e não grava nada.
 
 ## Chat do Telegram
 

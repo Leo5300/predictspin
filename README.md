@@ -70,12 +70,13 @@ Situação em 01/12/2026.
 
 | Parte | Situação |
 |---|---|
-| API (`api/`) | Login e papéis, máquinas, ingestão de telemetria, modo rápido, consultas e eventos ao vivo (SSE), ensaios rotulados com receita e eventos marcados, cobertura e exportação CSV, referência aprendida, alarmes ISA-18.2, ordens de serviço, modelos de segunda opinião, push do app, chat do Telegram e a demonstração simulada (os três últimos desligados por padrão). 484 testes automatizados (01/12/2026). |
+| API (`api/`) | Login e papéis, máquinas, ingestão de telemetria, modo rápido, consultas e eventos ao vivo (SSE), ensaios rotulados com receita e eventos marcados, cobertura e exportação CSV, referência aprendida, alarmes ISA-18.2, ordens de serviço, modelos de segunda opinião, push do app, chat de consulta (painel, app e Telegram) e a demonstração simulada (o push, o Telegram e a demonstração vêm desligados). 504 testes automatizados (02/12/2026). |
 | Banco | PostgreSQL 16 com o modelo criado pelo Flyway, `V1` a `V12`: modelo inicial e carga (`V1`, `V2`), três sensores (`V3`), plano de coleta (`V4`), catálogos, receita e eventos (`V5`), rastreabilidade e velocidade (`V6`), referência, alarme e OS (`V7`, `V8`), modelos (`V9`), aparelhos de push (`V10`), janelas da demonstração (`V11`) e avisos do chat (`V12`). |
 | Alarme e ordem de serviço | Regra de z contra a referência aprendida, atraso e histerese, alertas ISA-18.2 e OS com retorno do técnico ([`docs/alarmes.md`](docs/alarmes.md)); avaliação numa fila por máquina, fora da resposta da ingestão. Os limites são proposta, a confirmar com o torno. |
 | IA: segunda opinião | Isolation Forest (anomalia) e Random Forest (classe provável) treinados em Python (`analise/treino`, linha de comando ou serviço em Docker) e executados na API com ONNX Runtime; ativação só por ADMIN; tendência e fusão com canais lentos prontas e **desabilitadas por configuração** ([`docs/ia.md`](docs/ia.md)). **Só provado com dado simulado.** |
 | Painel web (`painel/`) | Visão geral, máquina, ponto, coleta, replay, diagnóstico, alarmes, ordens de serviço, modelos e a barra de demonstração ([`docs/painel.md`](docs/painel.md), [`docs/demo.md`](docs/demo.md)). Descrito no `render.yaml`; a publicação não foi conferida nesta atualização. |
 | Aplicativo (`mobile/`) | **Partes A e B no código:** entrada com sessão e biometria, máquina com tendência por ponto, alarmes ao vivo, ordens de serviço, coleta, modelos (ADMIN), conta e push ([`docs/app.md`](docs/app.md)). Em 23/11/2026 abriu num iPhone pelo Expo Go, o login no Render funcionou e a tela atualizou ao vivo; o roteiro por passo ([`docs/app-teste-celular.md`](docs/app-teste-celular.md)) **não foi feito**, não há registro de teste em Android e **nenhum push real foi enviado**. |
+| Chat de consulta | Um núcleo (`api/.../chat`) que responde `/estado`, `/alarmes`, `/os` e `/ajuda` em blocos, e três entregas: tela **Chat** no painel (menu e Ctrl+K), tela Chat no app (botão na tela da máquina) e o Telegram. Só lê; nada é gravado ([`docs/chat.md`](docs/chat.md)). Visto no navegador e em testes; **não testado no celular** ([`docs/chat-teste-celular.md`](docs/chat-teste-celular.md)). |
 | Chat do Telegram | Consulta (`/estado`, `/alarmes`, `/os`) e aviso de alarme, OS e sensor, dentro da API ([`docs/chatbot.md`](docs/chatbot.md)). Testado com servidor falso; **nunca ligado ao Telegram de verdade nem ao Render**; desligado por padrão. |
 | Firmware (`firmware/`) | 3 ADXL345 e FC-51: aquisição no núcleo 1, características em fluxo, envio HTTPS com fila, modo rápido, calibração e velocidade RMS. Compila e passa nos testes nativos (17/11/2026); **não testado em hardware** ([`docs/teste-bancada-firmware.md`](docs/teste-bancada-firmware.md)). |
 | Análise (`analise/`) | Captura da serial, espectro, simulador de telemetria, treino dos modelos e contas de bancada. |
@@ -282,6 +283,7 @@ A descrição completa, com exemplos, está no Swagger (`/swagger-ui`). O docume
 | `PUT /push/aparelhos`, `POST /push/aparelhos/remover` | autenticado | registra e remove o celular que recebe push |
 | `GET /push/diagnostico` | ADMIN | contadores do push |
 | `GET /demo/estado`, `POST /demo/cenario`, `POST /demo/zerar` | ADMIN | demonstração com dado simulado; 404 com ela desligada |
+| `POST /chat/mensagens` | autenticado | pergunta ao chat de consulta (painel e app); só lê; 429 com `Retry-After` |
 | `POST /chatbot/telegram` | Telegram (`X-Telegram-Bot-Api-Secret-Token`) | webhook do chat |
 | `GET /chatbot/diagnostico` | ADMIN | situação do chat, sem token nem `chat_id` |
 | `GET /actuator/health` | público | situação da API |
@@ -303,9 +305,9 @@ cd api
 .\mvnw.cmd -B verify
 ```
 
-Resultado em 01/12/2026 (Java 21, notebook com Windows 11, `.\mvnw.cmd -B clean verify`): **484 testes, nenhuma
-falha**. Cobertura medida pelo JaCoCo (`target/site/jacoco/jacoco.csv`): **96,86 % das linhas** no projeto inteiro e
-**98,44 %** nas classes de regra (`*Service`). O build falha se a cobertura das classes de regra ficar abaixo de
+Resultado em 02/12/2026 (Java 21, notebook com Windows 11, `.\mvnw.cmd -q clean verify`): **504 testes, nenhuma
+falha** (484 antes do chat de consulta, 20 novos). Cobertura medida pelo JaCoCo (`target/site/jacoco/jacoco.xml`): **96,87 % das linhas** no projeto inteiro (96,86 % antes) e
+**98,45 %** nas classes de regra (`*Service`; 98,41 % antes). O build falha se a cobertura das classes de regra ficar abaixo de
 70 %. O relatório fica em `api/target/site/jacoco/index.html`. Para contar testes, use `clean`: sem ele, classes
 antigas que sobraram em `target/` podem entrar na soma.
 
@@ -318,9 +320,9 @@ npm run typecheck; npm run lint; npm run test:cobertura
 npm run fumaca
 ```
 
-Resultado em 30/11/2026, com `npx jest --maxWorkers=2 --coverage`: **199 testes, nenhuma falha** (19 suítes); linhas
-cobertas: `src/dominio` 99,76 %, `src/api` 99,40 %. Num notebook de 7,8 GB, o paralelismo padrão do Jest derrubou
-suítes por falta de memória: use `--maxWorkers=2`. `npx expo-doctor`: 20/20. A fumaça não foi repetida em 30/11.
+Resultado em 02/12/2026, com `npx jest --maxWorkers=2 --coverage`: **213 testes, nenhuma falha** (21 suítes; 199 antes
+do chat); linhas cobertas: `src/dominio` 99,77 %, `src/api` 99,40 %. Num notebook de 7,8 GB, o paralelismo padrão do Jest derrubou
+suítes por falta de memória: use `--maxWorkers=2`. `npx expo-doctor`: 19/20 em 02/12 (3 pacotes ficaram um patch atrás da SDK: `expo`, `expo-notifications` e `expo-router`; era 20/20 em 01/12). A fumaça não foi repetida em 30/11.
 
 **Painel web.** Os testes de ponta a ponta usam o compose local e ligam o próprio simulador; leem as
 credenciais do `.env` e ignoram variáveis de ambiente do computador.
@@ -332,7 +334,7 @@ npx playwright install chromium     # uma vez
 npm run test:e2e
 ```
 
-Vitest em 30/11/2026 (Node 24.14.0): **176 testes, nenhuma falha** (20 arquivos).
+Vitest em 02/12/2026 (Node 24.14.0): **271 testes, nenhuma falha** (33 arquivos; 260 antes do chat).
 
 As medições a seguir são de 16/11/2026 e **não foram repetidas** (Vite 8.3.8, Vitest 5.1.0): ESLint e TypeScript
 sem avisos; **97,7 %** das linhas de `src/dominio/` cobertas (provedor v8, instalado só para a medição, fora do
@@ -456,6 +458,8 @@ Etapas do protocolo de ensaios, como o simulador as representa:
 | [`docs/app-teste-celular.md`](docs/app-teste-celular.md) | roteiro de teste do app no celular (faça / esperado / se não acontecer) |
 | [`docs/app-push.md`](docs/app-push.md) | push de alarme no Android: passos manuais e diagnóstico |
 | [`docs/demo.md`](docs/demo.md) | demonstração ao vivo com dado simulado |
+| [`docs/chat.md`](docs/chat.md) | chat de consulta: núcleo, blocos, rota, permissões, limites e as três entregas |
+| [`docs/chat-teste-celular.md`](docs/chat-teste-celular.md) | roteiro do Chat no iPhone (o que só o celular prova) |
 | [`docs/chatbot.md`](docs/chatbot.md) | chat do Telegram: comandos, avisos, como ligar e desligar |
 | [`docs/der.md`](docs/der.md) | modelo de dados |
 | [`docs/payload.md`](docs/payload.md) | contrato de `POST /api/v1/telemetria` e modo rápido |

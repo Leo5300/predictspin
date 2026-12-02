@@ -4,6 +4,11 @@ Um chat para consultar a máquina e receber os avisos de alarme sem abrir o pain
 (pacote `br.senai.predictspin.chatbot`) e usa os mesmos serviços das rotas: nenhuma regra de alarme é recalculada
 nele. **Só lê**: não reconhece alarme, não assume nem conclui OS.
 
+**Desde 02/12/2026 o que responder vem do núcleo do chat** (pacote `br.senai.predictspin.chat`, [`chat.md`](chat.md)),
+que o painel e o app também usam. O adaptador do Telegram (`TextoTelegram`) só converte os blocos do núcleo em texto,
+e o texto que o Telegram recebe é o mesmo de antes: `TextoDoTelegramRegressaoTest` o trava em cada comando e situação.
+Rota, variáveis e autorização por `CHATBOT_CHATS` não mudaram.
+
 **Situação (01/12/2026):** testado só com um servidor HTTP falso no lugar do Telegram. **Nunca falou com o Telegram
 de verdade e nunca rodou no Render.** Desligado por padrão.
 
