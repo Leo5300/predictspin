@@ -1,0 +1,56 @@
+{
+  "dispositivo": "ps-sim-01",
+  "medido_em": "__MEDIDO_EM__",
+  "rotacao_rpm": 1102.0,
+  "saturou": false,
+  "modo": "normal",
+  "amostras": 8000,
+  "amostras_esperadas": 8000,
+  "firmware_versao": "simulado",
+  "calibracao": {
+    "A": "simulada",
+    "B": "simulada",
+    "C": "simulada"
+  },
+  "eixos": {
+    "A": "z",
+    "B": "z",
+    "C": "z"
+  },
+  "pontos": {
+    "A": {
+      "rms_g": 0.04043,
+      "pico_g": 0.07459,
+      "o1x": 0.04886,
+      "o2x": 0.01451,
+      "o3x": 0.00579,
+      "vel_rms_mm_s": 2.9688,
+      "curtose": 1.7969
+    },
+    "B": {
+      "rms_g": 0.07213,
+      "pico_g": 0.19701,
+      "o1x": 0.05737,
+      "o2x": 0.02384,
+      "o3x": 0.01397,
+      "vel_rms_mm_s": 3.533,
+      "curtose": 2.4093
+    },
+    "C": {
+      "rms_g": 0.03682,
+      "pico_g": 0.09015,
+      "o1x": 0.0348,
+      "o2x": 0.01266,
+      "o3x": 0.00662,
+      "vel_rms_mm_s": 2.1303,
+      "curtose": 2.2254
+    }
+  },
+  "canais": {
+    "temp_cabecote_c": 45.47,
+    "temp_ferramenta_c": 73.56,
+    "amb_temp_c": 24.02,
+    "amb_umid_pct": 55.1,
+    "corrente_a": 6.53
+  }
+}

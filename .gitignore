@@ -47,3 +47,7 @@ firmware/include/segredos.h
 
 # evidências do chat integrado (prints e zip): ficam fora do Git
 evidencias_chat/
+
+# Demonstração por atalhos (demo/): chave e registros locais
+demo/demo.env
+demo/logs/
