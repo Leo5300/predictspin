@@ -180,6 +180,26 @@ scripts do repositório.
 O que o ensaio e a apresentação deixam no banco é histórico de dado **simulado** (marcado SIM), separado do dado real, e
 não entra em referência nem em treino.
 
+## Apagar o dado simulado (zerar)
+
+Rotas, só ADMIN (outro papel recebe 403):
+
+| Rota | Apaga | Quando existe |
+|---|---|---|
+| `POST /api/v1/demo/zerar` | OS, alertas (com histórico), estado dos pontos e severidade acumulada, só os simulados. As janelas e os ensaios ficam. | Só com `PS_DEMO_HABILITADO=true` (senão 404). |
+| `GET /api/v1/simulados/contagem` | Nada: conta o que sairia. | Sempre. |
+| `POST /api/v1/simulados/apagar` com `{"confirmacao": "APAGAR SIMULADOS"}` | Todo o dado simulado: janelas (com telemetria, leituras, avaliações e inferências), ensaios simulados com eventos e alterações, alertas, OS, envios de push e de chatbot, estado dos pontos e severidade. Para a demonstração interna antes e espera a fila de avaliação esvaziar. | Sempre. Outra confirmação recebe 400. |
+
+Nenhuma delas mexe em usuários, dado real, máquinas, dispositivos, catálogos, referência ou modelos. A versão da
+referência simulada fica valendo, mas as janelas e os ensaios que a formaram são apagados por
+`/simulados/apagar`. Um "Recalcular referência" simulado depois disso grava uma versão nova **sem células**, que
+passa a valer (`ReferenciaService.recalcular`), e todo ponto fica sem referência até gravar os ensaios de novo
+(item 4 do checklist).
+
+O atalho `demo/5 ZERAR TUDO.bat` (pasta `demo/`, envio pelos atalhos do computador) usa `/simulados/apagar` com o
+ADMIN do `demo/demo.env` e, onde a rota ainda não existe (404), cai em `/demo/zerar` avisando que as janelas
+antigas ficam.
+
 ## Limites da demonstração
 
 - É **dado simulado** de um sinal sintético: prova a lógica e o encadeamento, **não a detecção em torno de verdade**.
