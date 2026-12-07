@@ -1148,6 +1148,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/simulados/apagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apaga todo o dado simulado
+         * @description Apaga janelas dos dispositivos simulados (com telemetria, leituras, avaliações e inferências), ensaios, alertas, OS, severidade acumulada e estado dos pontos simulados, e para a barra de demonstração. Usuários, dado real, máquinas, dispositivos, catálogos, referência e modelos ficam. Não se desfaz: exige confirmacao = "APAGAR SIMULADOS". Só ADMIN.
+         */
+        post: operations["apagar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/simulados/contagem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quanto dado simulado existe
+         * @description O que POST /simulados/apagar apagaria agora. Nada é apagado. Só ADMIN.
+         */
+        get: operations["contagem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/telemetria": {
         parameters: {
             query?: never;
@@ -1459,6 +1499,13 @@ export interface components {
             descricao?: string;
             /** @example Aço SAE 1045 */
             nome?: string;
+        };
+        ApagarSimuladosRequisicao: {
+            /**
+             * @description Tem de ser exatamente "APAGAR SIMULADOS"
+             * @example APAGAR SIMULADOS
+             */
+            confirmacao: string;
         };
         AparelhoRequisicao: {
             /** @enum {string} */
@@ -1790,6 +1837,42 @@ export interface components {
             por_origem: {
                 [key: string]: number;
             };
+        };
+        ContagemSimuladosResposta: {
+            /**
+             * Format: int64
+             * @description Alertas simulados (com histórico)
+             */
+            alertas: number;
+            /** @description true: os números são do que foi apagado; false: do que seria apagado */
+            apagado: boolean;
+            /**
+             * Format: int64
+             * @description Ensaios simulados (com eventos e alterações)
+             */
+            ensaios: number;
+            /**
+             * Format: int64
+             * @description Estados de ponto simulados (a API recria NORMAL na próxima janela)
+             */
+            estados_ponto: number;
+            /**
+             * Format: int64
+             * @description Janelas dos dispositivos simulados (com telemetria, leituras, avaliações e inferências)
+             */
+            janelas: number;
+            /** @description Resumo em português */
+            mensagem: string;
+            /**
+             * Format: int64
+             * @description Ordens de serviço simuladas
+             */
+            ordens_servico: number;
+            /**
+             * Format: int64
+             * @description Linhas de severidade acumulada simulada (por ponto e dia)
+             */
+            severidades: number;
         };
         Deriva: {
             /** Format: int32 */
@@ -7559,6 +7642,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PushDiagnosticoResposta"];
+                };
+            };
+            /** @description Autenticação ausente ou inválida */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+            /** @description Sem permissão para esta operação */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+        };
+    };
+    apagar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApagarSimuladosRequisicao"];
+            };
+        };
+        responses: {
+            /** @description O que foi apagado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContagemSimuladosResposta"];
+                };
+            };
+            /** @description Confirmação ausente ou diferente; nada foi apagado */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+            /** @description Autenticação ausente ou inválida */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+            /** @description Sem permissão para esta operação */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroResposta"];
+                };
+            };
+        };
+    };
+    contagem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contagem do dado simulado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContagemSimuladosResposta"];
                 };
             };
             /** @description Autenticação ausente ou inválida */

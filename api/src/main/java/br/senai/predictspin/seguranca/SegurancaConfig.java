@@ -138,6 +138,7 @@ public class SegurancaConfig {
                         .requestMatchers("/api/v1/push/diagnostico", "/api/v1/chatbot/diagnostico")
                         .hasRole("ADMIN")
                         .requestMatchers("/api/v1/demo", "/api/v1/demo/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/simulados", "/api/v1/simulados/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o

@@ -382,6 +382,19 @@
           }
         }
       },
+      "ApagarSimuladosRequisicao": {
+        "properties": {
+          "confirmacao": {
+            "description": "Tem de ser exatamente \"APAGAR SIMULADOS\"",
+            "example": "APAGAR SIMULADOS",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirmacao"
+        ]
+      },
       "AparelhoRequisicao": {
         "properties": {
           "plataforma": {
@@ -1232,6 +1245,58 @@
           "janelas",
           "por_classe",
           "por_origem"
+        ]
+      },
+      "ContagemSimuladosResposta": {
+        "properties": {
+          "alertas": {
+            "description": "Alertas simulados (com histórico)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "apagado": {
+            "description": "true: os números são do que foi apagado; false: do que seria apagado",
+            "type": "boolean"
+          },
+          "ensaios": {
+            "description": "Ensaios simulados (com eventos e alterações)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "estados_ponto": {
+            "description": "Estados de ponto simulados (a API recria NORMAL na próxima janela)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "janelas": {
+            "description": "Janelas dos dispositivos simulados (com telemetria, leituras, avaliações e inferências)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "mensagem": {
+            "description": "Resumo em português",
+            "type": "string"
+          },
+          "ordens_servico": {
+            "description": "Ordens de serviço simuladas",
+            "format": "int64",
+            "type": "integer"
+          },
+          "severidades": {
+            "description": "Linhas de severidade acumulada simulada (por ponto e dia)",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alertas",
+          "apagado",
+          "ensaios",
+          "estados_ponto",
+          "janelas",
+          "mensagem",
+          "ordens_servico",
+          "severidades"
         ]
       },
       "Deriva": {
@@ -11589,6 +11654,110 @@
         ]
       }
     },
+    "/api/v1/simulados/apagar": {
+      "post": {
+        "description": "Apaga janelas dos dispositivos simulados (com telemetria, leituras, avaliações e inferências), ensaios, alertas, OS, severidade acumulada e estado dos pontos simulados, e para a barra de demonstração. Usuários, dado real, máquinas, dispositivos, catálogos, referência e modelos ficam. Não se desfaz: exige confirmacao = \"APAGAR SIMULADOS\". Só ADMIN.",
+        "operationId": "apagar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApagarSimuladosRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContagemSimuladosResposta"
+                }
+              }
+            },
+            "description": "O que foi apagado"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Confirmação ausente ou diferente; nada foi apagado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Autenticação ausente ou inválida"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Sem permissão para esta operação"
+          }
+        },
+        "summary": "Apaga todo o dado simulado",
+        "tags": [
+          "Dado simulado"
+        ]
+      }
+    },
+    "/api/v1/simulados/contagem": {
+      "get": {
+        "description": "O que POST /simulados/apagar apagaria agora. Nada é apagado. Só ADMIN.",
+        "operationId": "contagem",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContagemSimuladosResposta"
+                }
+              }
+            },
+            "description": "Contagem do dado simulado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Autenticação ausente ou inválida"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            },
+            "description": "Sem permissão para esta operação"
+          }
+        },
+        "summary": "Quanto dado simulado existe",
+        "tags": [
+          "Dado simulado"
+        ]
+      }
+    },
     "/api/v1/telemetria": {
       "post": {
         "description": "Autenticação por X-Dispositivo-Id e X-Dispositivo-Chave. Idempotente por (dispositivo, medido_em): o reenvio responde 200 e não grava nada. Contrato em docs/payload.md.",
@@ -12543,6 +12712,10 @@
     {
       "description": "OS abertas pela regra; assumir e concluir só ADMIN e TECNICO",
       "name": "Ordens de serviço"
+    },
+    {
+      "description": "Contar e apagar todo o dado simulado lançado",
+      "name": "Dado simulado"
     },
     {
       "description": "Chat do Telegram: consulta e avisos de alarme",
